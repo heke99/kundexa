@@ -6,7 +6,7 @@ import { workDir } from "./settings.mjs";
 export const roles = ["owner", "admin", "team_lead", "sales", "sales2", "contract_manager", "quality", "backoffice", "finance", "viewer"] as const;
 export type RoleKey = (typeof roles)[number];
 export type Person = { email: string; name: string; userId: string; password: string };
-export type Company = { id: string; name: string; teamId: string; secondTeamId: string; people: Partial<Record<RoleKey, Person>> };
+export type Company = { id: string; name: string; teamId: string; secondTeamId: string; people: Partial<Record<RoleKey, Person>>; product?: { id: string; name: string } };
 export type World = { run: string; platformOwner: Person; a: Company; b: Company };
 
 const worldFile = path.join(workDir, "world.json");

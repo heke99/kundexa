@@ -15,6 +15,7 @@ export const knownIssues = {
   "KF-09": "En återkomst till 'Hela teamet' utanför en ringlista syns inte för teamet",
   "KF-10": "Ringknappen är aktiv innan webbtelefonen är registrerad; trycket ger bara ett meddelande",
   "KF-11": "En omfördelad återkomst visas som Okänd kund utan telefonnummer för den nya säljaren",
+  "KF-12": "Ingen kund kan skriva under en PDF: servern avvisar varje ritad underskrift",
 } as const;
 
 export type KnownIssue = keyof typeof knownIssues;

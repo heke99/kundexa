@@ -1,6 +1,6 @@
 // Det testerna ser bakom webbläsaren: databasen, posten, leverantörerna och
 // bakgrundsjobben.
-import { createHash, createHmac, randomUUID } from "node:crypto";
+import { createDecipheriv, createHash, createHmac, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect } from "@playwright/test";
 import { readStack, secrets, urls } from "./settings.mjs";
@@ -113,6 +113,56 @@ export async function sinchEvent(payload: Record<string, unknown>, options: { se
   });
   const text = await response.text();
   return { status: response.status, body: text ? JSON.parse(text) as Record<string, unknown> : {} };
+}
+
+// --- SMS-leverantören: leveranskvitton och svar från kunden ------------------
+
+/** Webbhooken anropas på den adress Kundexa själv angav, precis som leverantören gör. */
+async function postJson(url: string, payload: Record<string, unknown>) {
+  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+  await response.text();
+  return response.status;
+}
+
+export type SmsBatch = { from: string; to: string[]; body: string; callback_url: string; client_reference: string };
+
+/** SMS som Kundexa lämnade till leverantören. */
+export async function sentSms(contains: string) {
+  return (await waitForProviderRequest({ host: "sms.api.sinch.com", path: "/batches", contains })).body as SmsBatch;
+}
+
+export const smsReceipt = (sms: SmsBatch, status: "Delivered" | "Failed" | "Dispatched", url = localUrl(sms.callback_url)) =>
+  postJson(url, { type: "recipient_delivery_report_sms", batch_id: `sms-${sms.client_reference}`, client_reference: sms.client_reference, status, code: status === "Failed" ? 401 : 0 });
+
+/** Kunden svarar på ett SMS. Token är numrets egen, tagen ur kvittoadressen. */
+export const smsReply = (sms: SmsBatch, body: string, options: { id?: string; token?: string; from?: string } = {}) => {
+  const token = options.token ?? new URL(sms.callback_url).searchParams.get("token")!;
+  return postJson(`${urls.app}/api/webhooks/sms/inbound?token=${encodeURIComponent(token)}`, {
+    type: "mo_text", id: options.id ?? randomUUID(), from: (options.from ?? sms.to[0]).replace("+", ""), to: sms.from.replace("+", ""), body, received_at: new Date().toISOString(),
+  });
+};
+
+// --- Resend: signerade leveranskvitton ---------------------------------------
+
+function decrypt(payload: string) {
+  const bytes = Buffer.from(payload, "base64url");
+  const decipher = createDecipheriv("aes-256-gcm", createHash("sha256").update(secrets.encryptionKey).digest(), bytes.subarray(0, 12));
+  decipher.setAuthTag(bytes.subarray(12, 28));
+  return JSON.parse(Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString("utf8")) as Record<string, string>;
+}
+
+/** Skickar en händelse om ett mejl till den adress företaget registrerade hos Resend. */
+export async function resendEvent(tenantId: string, type: string, emailId: string, options: { id?: string; secret?: string; timestamp?: number; data?: Record<string, unknown> } = {}) {
+  const row = await must(db.from("tenant_integrations").select("credentials_ciphertext").eq("tenant_id", tenantId).eq("provider", "resend").single());
+  const credentials = decrypt(row.credentials_ciphertext);
+  const id = options.id ?? `msg_${randomUUID()}`;
+  const timestamp = String(options.timestamp ?? Math.floor(Date.now() / 1000));
+  const body = JSON.stringify({ type, created_at: new Date().toISOString(), data: { email_id: emailId, ...options.data } });
+  const signature = createHmac("sha256", Buffer.from((options.secret ?? credentials.webhookSigningSecret).slice(6), "base64")).update(`${id}.${timestamp}.${body}`).digest("base64");
+  const response = await fetch(`${urls.app}/api/webhooks/resend/${credentials.webhookPathToken}`, {
+    method: "POST", body, headers: { "content-type": "application/json", "svix-id": id, "svix-timestamp": timestamp, "svix-signature": `v1,${signature}` },
+  });
+  return { status: response.status, body: await response.json() as Record<string, unknown> };
 }
 
 // --- Testdata ---------------------------------------------------------------
