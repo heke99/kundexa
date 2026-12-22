@@ -3,9 +3,7 @@ import { knownIssue } from "../support/known-issues";
 import { asUser, db, must, nextProviderAnswer, randomPhone, sentEmail, waitForProviderRequest } from "../support/services";
 import { expect, test } from "../support/test";
 import { card, expectError, expectMessage } from "../support/ui";
-import { readWorld } from "../support/world";
-
-const world = readWorld();
+import { world } from "../support/world";
 
 test("av/på-knapparna under Administration går att klicka på en bärbar dator", async ({ as }) => {
   knownIssue("KF-06");

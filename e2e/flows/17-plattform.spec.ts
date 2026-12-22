@@ -3,11 +3,17 @@ import { knownIssue } from "../support/known-issues";
 import { asUser, db, must, randomPhone, unique } from "../support/services";
 import { expect, test } from "../support/test";
 import { newCompany, setStatus } from "../support/platform";
-import { card, expectMessage } from "../support/ui";
-import { readWorld } from "../support/world";
+import { card, expectMessage, signIn } from "../support/ui";
+import { world } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "parallel" });
+
+test("plattformsägaren ser plattformssidan direkt efter inloggning", async ({ page }) => {
+  knownIssue("KF-01");
+  await signIn(page, world.platformOwner.email);
+  await expect(page).toHaveURL(/\/app\/platform/);
+  await expect(page.getByRole("heading", { name: "Plattformsadministration" })).toBeVisible({ timeout: 5_000 });
+});
 
 test("en central lista importeras, tilldelas ett företag, delas ut och återkallas", async ({ as }) => {
   const page = await as("platform");

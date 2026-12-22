@@ -2,9 +2,8 @@
 import { contractRow, deliveredEmail, sentContract } from "../support/contracts";
 import { db, must, resendEvent } from "../support/services";
 import { expect, test } from "../support/test";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "parallel" });
 
 const providerId = async (contractId: string) => (await must(db.from("email_messages").select("provider_message_id").eq("contract_id", contractId).eq("status", "sent").single())).provider_message_id as string;

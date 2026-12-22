@@ -51,6 +51,7 @@ function installFakeSinch(options: { failRegistration: boolean; registrationDela
     addListener: (listener: Listener) => listeners.push(listener),
     callClient: {
       setAudioTrackConstraints: () => undefined,
+      addListener: () => undefined, // Inkommande samtal till webbtelefonen; simuleras inte.
       callPhoneNumber: async (to: string) => {
         if (state.rejectCalls) throw new Error("Samtalet nekades av leverantören");
         const call = new Call(to);

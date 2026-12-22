@@ -4,9 +4,8 @@ import { callRow, Phone, providerEnded, providerIncoming, tryToCall } from "../s
 import { asUser, db, must, randomPhone, sinchEvent } from "../support/services";
 import { knownIssue } from "../support/known-issues";
 import { expect, test, type Page } from "../support/test";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 // Varje test har sin egen säljare och kan därför köras samtidigt med de andra.
 test.describe.configure({ mode: "parallel" });
 

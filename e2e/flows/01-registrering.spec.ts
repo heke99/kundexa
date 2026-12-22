@@ -4,9 +4,8 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appEnv, repoRoot } from "../support/settings.mjs";
 import { asUser, db, firstLink, mailTo, must } from "../support/services";
-import { knownIssue } from "../support/known-issues";
 import { expect, test, type Page } from "../support/test";
-import { acceptInvitation, card, expectError, expectMessage, PASSWORD, signIn } from "../support/ui";
+import { acceptInvitation, card, expectError, expectMessage, PASSWORD, passMfa, signIn } from "../support/ui";
 import { saveWorld, stateFor, type Company, type RoleKey, type World } from "../support/world";
 
 test.describe.configure({ mode: "serial" });
@@ -87,17 +86,10 @@ test("plattformsägaren skapas med repots kommando och kan logga in", async ({ p
 
   await signIn(page, world.platformOwner.email);
   await expect(page).toHaveURL(/\/app\/platform/);
-  // Omladdningen går runt KF-01, som har ett eget test nedan.
+  // Omladdningen går runt KF-01, som har ett eget prov i 17-plattform.
   await page.reload();
   await expect(page.getByRole("heading", { name: "Plattformsadministration" })).toBeVisible();
   await page.context().storageState({ path: stateFor("platform") });
-});
-
-test("plattformsägaren ser plattformssidan direkt efter inloggning", async ({ page }) => {
-  knownIssue("KF-01");
-  await signIn(page, world.platformOwner.email);
-  await expect(page).toHaveURL(/\/app\/platform/);
-  await expect(page.getByRole("heading", { name: "Plattformsadministration" })).toBeVisible({ timeout: 5_000 });
 });
 
 test.describe("företaget och dess ägare", () => {
@@ -136,6 +128,7 @@ test.describe("företaget och dess ägare", () => {
     await page.getByLabel("Nytt lösenord", { exact: true }).fill(PASSWORD);
     await page.getByLabel("Bekräfta nytt lösenord").fill(PASSWORD);
     await page.getByRole("button", { name: "Aktivera konto" }).click();
+    await passMfa(page, emailFor("a", "owner"));
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.locator(".tenant-chip")).toContainText(world.a.name);
     await rememberSignedIn(page, "a", "owner", "Olga Ägare A");

@@ -2,9 +2,8 @@ import { addToList, createActiveList, createCustomer, shareWithTeam, visible, ty
 import { asUser, db, must, unique } from "../support/services";
 import { expect, test } from "../support/test";
 import { card, expectError, expectMessage } from "../support/ui";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "serial" });
 
 let list: { id: string; name: string };
@@ -68,6 +67,9 @@ test("teamledaren skapar en lista för sitt team men inte för ett annat", async
   expect(await must(db.from("customer_lists").select("team_id").eq("id", own.id).single())).toEqual({ team_id: world.a.teamId });
   await page.goto("/app/lists");
   const form = card(page, "Ny lista");
+  // Teamet får gärna saknas i valet. Finns det där ska servern säga nej.
+  const other = form.getByLabel("Team").locator("option", { hasText: "Säljteam Syd" });
+  if (await other.count() === 0) return;
   await form.getByLabel("Listnamn").fill(unique("Fel team"));
   await form.getByLabel("Team").selectOption({ label: "Säljteam Syd" });
   await form.getByRole("button", { name: "Skapa och konfigurera" }).click();

@@ -5,9 +5,8 @@ import { signedInSeller } from "../support/sellers";
 import { db, must } from "../support/services";
 import { knownIssue } from "../support/known-issues";
 import { expect, test, type Page } from "../support/test";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 // Varje test har egna säljare och en egen lista.
 test.describe.configure({ mode: "parallel" });
 

@@ -7,9 +7,8 @@ import { signedInSeller } from "../support/sellers";
 import { asUser, cron, cronUntil, db, must } from "../support/services";
 import { expect, test, type Page } from "../support/test";
 import { expectError, expectMessage } from "../support/ui";
-import { readWorld, type Person } from "../support/world";
+import { world, type Person } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "parallel" });
 
 test("hela vägen: samtal, avtal, mejl, kunden accepterar, avtalet aktiveras", async ({ seller: { page, person }, as, anonymous }) => {
@@ -214,7 +213,7 @@ test("ett samtal utanför Kundexa registreras för hand och räcker för att ski
   await form.locator('[name="note"]').fill("Kunden ringde upp från mobilen och vill ha avtalet.");
   await form.locator('input[name="confirmed"]').check();
   await form.getByRole("button", { name: "Registrera granskningsbart samtal" }).click();
-  await expect(page.getByText("Avtalsgrundande", { exact: true })).toBeVisible();
+  await expect(page.getByText("Avtalsgrundande", { exact: true }).first()).toBeVisible();
   const call = await must(db.from("calls").select("id,status").eq("customer_id", customer.id).single());
   expect(call.status).toBe("completed");
   const id = await createDraft(page, { customerId: customer.id, callId: call.id });

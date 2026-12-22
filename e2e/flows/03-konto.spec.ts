@@ -1,14 +1,13 @@
 // Det som händer efter registreringen: tappat mejl, glömt lösenord och
 // tvåstegsinloggning.
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { knownIssue } from "../support/known-issues";
+import { saveSecret, totp } from "../support/mfa";
 import { db, firstLink, mailTo, must } from "../support/services";
 import { readStack } from "../support/settings.mjs";
 import { expect, test, type Page } from "../support/test";
-import { acceptInvitation, card, expectMessage, signIn } from "../support/ui";
-import { readWorld } from "../support/world";
-
-const world = readWorld();
+import { acceptInvitation, card, enterPassword, expectMessage } from "../support/ui";
+import { world } from "../support/world";
 
 async function invite(page: Page, email: string, firstName: string) {
   await page.goto("/app/users");
@@ -19,17 +18,6 @@ async function invite(page: Page, email: string, firstName: string) {
   await form.getByLabel("Roll").selectOption("viewer");
   await form.getByRole("button", { name: "Skapa användare" }).click();
   await expect(page.locator(".notice, .form-error").first()).toBeVisible();
-}
-
-/** Engångskoden en autentiseringsapp visar (RFC 6238). */
-function totp(secret: string, at = Date.now()) {
-  const bits = [...secret.replace(/=+$/, "").toUpperCase()].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
-  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
-  const digest = createHmac("sha1", key).update(counter).digest();
-  const offset = digest[19] & 0xf;
-  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
 test("den som tappat bort sin inbjudan kan få en ny", async ({ as, anonymous }) => {
@@ -73,6 +61,7 @@ test.describe("tvåstegsinloggning", () => {
     await page.getByRole("button", { name: "Lägg till autentiseringsapp" }).click();
     await page.getByText("Lägg till nyckeln manuellt").click();
     const secret = await page.locator("code").innerText();
+    saveSecret(email, secret);
     await page.getByLabel("Engångskod").fill(totp(secret));
     await page.getByRole("button", { name: "Verifiera" }).click();
     await expect(page).toHaveURL(/\/app$/);
@@ -85,7 +74,7 @@ test.describe("tvåstegsinloggning", () => {
   test("nästa inloggning kräver koden", async ({ anonymous }) => {
     knownIssue("KF-04");
     const page = await anonymous();
-    await signIn(page, email);
+    await enterPassword(page, email);
     await expect(page).not.toHaveURL(/\/login/);
     await expect(page.getByLabel("Engångskod")).toBeVisible({ timeout: 5_000 });
   });

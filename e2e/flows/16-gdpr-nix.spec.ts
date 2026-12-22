@@ -5,9 +5,8 @@ import { asUser, cronUntil, db, must, nextProviderAnswer, providerRequests, rand
 import { readStack } from "../support/settings.mjs";
 import { expect, test, type Page } from "../support/test";
 import { card, expectMessage } from "../support/ui";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "parallel" });
 
 async function person(tenantId: string): Promise<Customer> {

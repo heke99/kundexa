@@ -35,6 +35,9 @@ Körningen slutar med en sammanfattning, som också sparas i
   `knownIssue(...)` tas bort ur provet, så att felet inte kan komma tillbaka
   obemärkt.
 
+Prova en gren som ska ha rättat fel: `E2E_FIXED=KF-01,KF-12 npm run test:e2e`.
+Då räknas de felen som rättade, och proven måste gå igenom.
+
 En enskild fil: `npm run test:e2e -- 10-avtal`. Registreringen och
 inställningarna (01 och 02) körs alltid först, eftersom resten använder företagen
 och inloggningarna de skapar.

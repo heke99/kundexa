@@ -27,3 +27,11 @@ export function readWorld(): World {
   if (!existsSync(worldFile)) throw new Error("Registreringsflödet har inte körts: .tmp-e2e/world.json saknas.");
   return JSON.parse(readFileSync(worldFile, "utf8")) as World;
 }
+
+/** Läses först när ett test använder den: filen finns inte när Playwright laddar flödena första gången. */
+export const world: World = {
+  get run() { return readWorld().run; },
+  get platformOwner() { return readWorld().platformOwner; },
+  get a() { return readWorld().a; },
+  get b() { return readWorld().b; },
+};

@@ -3,9 +3,8 @@ import { insertCustomers, visible } from "../support/forms";
 import { knownIssue } from "../support/known-issues";
 import { asUser, cronUntil, db, must, nextProviderAnswer, providerRequests, randomPhone, sentEmail, sentSms, smsReceipt, smsReply, unique } from "../support/services";
 import { expect, test, type Page } from "../support/test";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "parallel" });
 
 async function writeSms(page: Page, customerId: string, body: string) {

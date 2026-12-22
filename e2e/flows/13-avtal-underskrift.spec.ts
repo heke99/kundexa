@@ -5,9 +5,8 @@ import { cron, cronUntil, db, localUrl, must, sentEmail, unique } from "../suppo
 import { expect, test, type Page } from "../support/test";
 import { knownIssue } from "../support/known-issues";
 import { card, expectMessage } from "../support/ui";
-import { readWorld, type Person } from "../support/world";
+import { world, type Person } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "serial" });
 
 let product: { id: string; name: string };

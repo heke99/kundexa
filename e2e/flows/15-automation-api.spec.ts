@@ -7,9 +7,8 @@ import { cronUntil, db, must, nextProviderAnswer, providerRequests, unique, wait
 import { urls } from "../support/settings.mjs";
 import { expect, test, type Page } from "../support/test";
 import { card, expectError } from "../support/ui";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "parallel" });
 
 async function automation(page: Page, input: { trigger: string; action: string; title?: string; subject?: string; body?: string }) {

@@ -1,13 +1,40 @@
 import { expect, type Page } from "@playwright/test";
+import { saveSecret, savedSecret, totp } from "./mfa";
 import { firstLink, mailTo } from "./services";
 
 export const PASSWORD = "Hemligt-Ord-2026!";
 
-export async function signIn(page: Page, email: string, password = PASSWORD) {
+/** Bara e-post och lösenord. */
+export async function enterPassword(page: Page, email: string, password = PASSWORD) {
   await page.goto("/login");
   await page.getByLabel("E-post").fill(email);
   await page.getByLabel("Lösenord").fill(password);
   await page.getByRole("button", { name: "Logga in" }).click();
+}
+
+/**
+ * Lägger till eller använder autentiseringsappen när Kundexa kräver det, och gör
+ * ingenting annars. I dag krävs den aldrig (KF-04).
+ */
+export async function passMfa(page: Page, email: string) {
+  const enroll = page.getByRole("button", { name: "Lägg till autentiseringsapp" });
+  const code = page.getByLabel("Engångskod");
+  const elsewhere = page.getByRole("button", { name: "Logga ut" }).or(page.locator(".form-error"));
+  await enroll.or(code).or(elsewhere).first().waitFor({ timeout: 8_000 }).catch(() => undefined);
+  if (!/\/mfa/.test(page.url())) return;
+  if (await enroll.isVisible()) {
+    await enroll.click();
+    await page.getByText("Lägg till nyckeln manuellt").click();
+    saveSecret(email, await page.locator("code").innerText());
+  }
+  await code.fill(totp(savedSecret(email)!));
+  await page.getByRole("button", { name: "Verifiera" }).click();
+  await expect(page).not.toHaveURL(/\/mfa/);
+}
+
+export async function signIn(page: Page, email: string, password = PASSWORD) {
+  await enterPassword(page, email, password);
+  await passMfa(page, email);
 }
 
 /** Öppnar inbjudan i mejlet och väljer lösenord, som den inbjudna gör. */
@@ -18,6 +45,7 @@ export async function acceptInvitation(page: Page, email: string, password = PAS
   await page.getByLabel("Nytt lösenord", { exact: true }).fill(password);
   await page.getByLabel("Bekräfta nytt lösenord").fill(password);
   await page.getByRole("button", { name: "Aktivera konto" }).click();
+  await passMfa(page, email);
 }
 
 /** Sidans egna fel- och klarmeddelanden. */

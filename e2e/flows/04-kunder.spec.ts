@@ -4,9 +4,8 @@ import { knownIssue } from "../support/known-issues";
 import { asUser, db, must, randomPhone, unique } from "../support/services";
 import { expect, test } from "../support/test";
 import { card, expectError, expectMessage } from "../support/ui";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 let customer: Customer;
 
 test.describe("kundkortet", () => {

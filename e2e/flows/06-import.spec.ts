@@ -2,9 +2,8 @@ import { visible } from "../support/forms";
 import { asUser, db, must, randomPhone, unique } from "../support/services";
 import { expect, test, type Page } from "../support/test";
 import { expectError, expectMessage } from "../support/ui";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "serial" });
 
 async function upload(page: Page, input: { name: string; file: string; content: string; mimeType?: string; newList?: string }) {

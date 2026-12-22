@@ -16,7 +16,10 @@ test("startsidan och kundlistan svarar snabbt med 10 000 kunder", async ({ as, a
   }
   const slow: string[] = [];
   const neighbour = await as("b");
-  const visits = [["samma företag", owner, "/app"], ["samma företag", owner, "/app/customers"], ["ett annat företag", neighbour, "/app/customers"]] as const;
+  // Säljaren prövas för sig: regeln räknar fram säljarens egna kunder, medan
+  // ägaren får se alla. En rättning som bara hjälper ägaren räcker inte.
+  const seller = await as("a", "sales");
+  const visits = [["ägaren", owner, "/app"], ["ägaren", owner, "/app/customers"], ["ägaren i ett annat företag", neighbour, "/app/customers"], ["en säljare i ett annat företag", seller, "/app/customers"]] as const;
   for (const [who, page, path] of visits) {
     const started = Date.now();
     const response = await page.request.get(path, { timeout: 40_000 });

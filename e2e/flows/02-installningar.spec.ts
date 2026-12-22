@@ -3,9 +3,8 @@
 import { db, must, waitForProviderRequest } from "../support/services";
 import { expect, test, type Page } from "../support/test";
 import { card, expectMessage } from "../support/ui";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "serial" });
 
 async function enableFeature(page: Page, label: string) {

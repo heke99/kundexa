@@ -4,9 +4,8 @@ import { signedInSeller } from "../support/sellers";
 import { db, must, randomPhone, smsReceipt, smsReply } from "../support/services";
 import { expect, test } from "../support/test";
 import { expectError } from "../support/ui";
-import { readWorld } from "../support/world";
+import { world } from "../support/world";
 
-const world = readWorld();
 test.describe.configure({ mode: "parallel" });
 
 const wrong = (code: string) => (code.startsWith("A") ? "B" : "A") + code.slice(1);
