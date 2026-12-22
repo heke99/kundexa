@@ -26,7 +26,7 @@ export const knownIssues = {
 
 export type KnownIssue = keyof typeof knownIssues;
 
-/** `E2E_FIXED=KF-01,KF-12` prövar en gren som ska ha rättat felen: då måste proven gå igenom. */
+/** `E2E_FIXED=KF-01,KF-03` prövar en gren som ska ha rättat felen: då måste proven gå igenom. */
 const fixed = new Set((process.env.E2E_FIXED ?? "").split(",").map((id) => id.trim()));
 
 export function knownIssue(id: KnownIssue) {

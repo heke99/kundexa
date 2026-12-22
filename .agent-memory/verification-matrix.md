@@ -1,5 +1,19 @@
 # Verification matrix
 
+## 2026-12-22 Steg 1: felen som stoppar försäljningen
+
+Kört på `e53fa59`.
+
+| Kontroll | Resultat |
+|---|---|
+| E2e från noll, produktionens schema plus den nya migrationen | 158 PASS, 17 kända fel, 0 nya, 0 ej körda, 11 min |
+| `types:verify`, `typecheck:edge`, `test`, `openapi:verify`, `build` (med `typecheck`) | PASS (Node 22.24.0) |
+| Vakten för `search_path` i `verify-sql` | Faller utan migrationen, PASS med den |
+| Vanligt svenskt avtal före och efter typsnittsändringen | Samma fil byte för byte |
+| Produktion | Endast läsning. Inget infört |
+| Riktigt samtal, SMS och mejl | NOT RUN: kräver svenskt nummer och operatör |
+| `process-outbox` i Supabases riktiga Edge-miljö | NOT RUN: provad lokalt, deployas vid release |
+
 ## 2026-12-22 Granskning av alla flöden och e2e-svit
 
 | Kontroll | Resultat |

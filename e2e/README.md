@@ -35,7 +35,7 @@ Körningen slutar med en sammanfattning, som också sparas i
   `knownIssue(...)` tas bort ur provet, så att felet inte kan komma tillbaka
   obemärkt.
 
-Prova en gren som ska ha rättat fel: `E2E_FIXED=KF-01,KF-12 npm run test:e2e`.
+Prova en gren som ska ha rättat fel: `E2E_FIXED=KF-01,KF-03 npm run test:e2e`.
 Då räknas de felen som rättade, och proven måste gå igenom.
 
 En enskild fil: `npm run test:e2e -- 10-avtal`. Registreringen och
