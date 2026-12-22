@@ -142,5 +142,245 @@
         "sha256": "4df2a8d6ba87199c7f792b13987a8e13166a146d20845f318097452a0bfe77e6"
       }
     ]
+  },
+  {
+    "deployed_version": "20261222171707",
+    "statements_sha256": "b94ed8f9352a4db9da41cb663f598add055c58b3859712573f33bb9aec09f823",
+    "files": [
+      {
+        "name": "20261116233000_audit_rls_atomicity.sql",
+        "sha256": "b94ed8f9352a4db9da41cb663f598add055c58b3859712573f33bb9aec09f823"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222171715",
+    "statements_sha256": "7a77f4aed5a78467bcd1f18c4f1dcbd64190bbf9fe4b1d97a4e293385ec312af",
+    "files": [
+      {
+        "name": "20261116234000_audit_platform_contacts.sql",
+        "sha256": "7a77f4aed5a78467bcd1f18c4f1dcbd64190bbf9fe4b1d97a4e293385ec312af"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222171723",
+    "statements_sha256": "117b755a23b5ef19786566f6c202f0adf56ed8f1e768e48d1001619cb12edf88",
+    "files": [
+      {
+        "name": "20261116235000_audit_sms_submission_fence.sql",
+        "sha256": "117b755a23b5ef19786566f6c202f0adf56ed8f1e768e48d1001619cb12edf88"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222171737",
+    "statements_sha256": "df5325192e61315777baba55fea03c4b24532cd7ebf06843d92327a2ccb9c76d",
+    "files": [
+      {
+        "name": "20261116235500_audit_retention_locator_guard.sql",
+        "sha256": "df5325192e61315777baba55fea03c4b24532cd7ebf06843d92327a2ccb9c76d"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222171801",
+    "statements_sha256": "848b95bd8420545213c373706b6e992c571bfa3b18cf7d7bc64e5373f8f95e57",
+    "files": [
+      {
+        "name": "20261117001000_audit_ingestion_command_fence.sql",
+        "sha256": "848b95bd8420545213c373706b6e992c571bfa3b18cf7d7bc64e5373f8f95e57"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172025",
+    "statements_sha256": "cb5869d7f0898350a4822249f60dcab1b7f587ed175f8a7f6548fe379b196b15",
+    "files": [
+      {
+        "name": "20261117002000_audit_parsehub_command_fence.sql",
+        "sha256": "cb5869d7f0898350a4822249f60dcab1b7f587ed175f8a7f6548fe379b196b15"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172043",
+    "statements_sha256": "3b460fbe096542faa660796e77ae5a484fba4ba775796a6ff0967cc71ff9a254",
+    "files": [
+      {
+        "name": "20261117003000_audit_admin_mfa.sql",
+        "sha256": "3b460fbe096542faa660796e77ae5a484fba4ba775796a6ff0967cc71ff9a254"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172054",
+    "statements_sha256": "bae2d097671ca51141848e0703f3b3c1053d4906e2235f171b200a4aac828bd3",
+    "files": [
+      {
+        "name": "20261117004000_audit_postgis_effective_acl.sql",
+        "sha256": "bae2d097671ca51141848e0703f3b3c1053d4906e2235f171b200a4aac828bd3"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172126",
+    "statements_sha256": "c7e88855fa0d2e816c01c70146ab7ce739eb454da2e807f7115b822e4cd5d838",
+    "files": [
+      {
+        "name": "20261117005000_audit_raw_file_deletion.sql",
+        "sha256": "c7e88855fa0d2e816c01c70146ab7ce739eb454da2e807f7115b822e4cd5d838"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172157",
+    "statements_sha256": "76a2ed1660ef9986ee7fb1ade465e4a2dcbbee866064092ebaaf2f882425be9e",
+    "files": [
+      {
+        "name": "20261117006000_audit_policy_consolidation.sql",
+        "sha256": "76a2ed1660ef9986ee7fb1ade465e4a2dcbbee866064092ebaaf2f882425be9e"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172217",
+    "statements_sha256": "5a624e1a144260f4b22ab9ee02143e7ce1fe35b3ac867d8a2b4ad0737f633381",
+    "files": [
+      {
+        "name": "20261117010000_contract_readiness_boundary.sql",
+        "sha256": "5a624e1a144260f4b22ab9ee02143e7ce1fe35b3ac867d8a2b4ad0737f633381"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172233",
+    "statements_sha256": "26ceafe0d9a68533c57d33cfd66538636041e559f20b390a842821c7f42920c5",
+    "files": [
+      {
+        "name": "20261117011000_invitation_renewal.sql",
+        "sha256": "26ceafe0d9a68533c57d33cfd66538636041e559f20b390a842821c7f42920c5"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172313",
+    "statements_sha256": "acacc1c2f9415bc74c346fd8396241939bf467f8e756656a93c5c9ffb835277f",
+    "files": [
+      {
+        "name": "20261117013000_product_template_reapproval.sql",
+        "sha256": "acacc1c2f9415bc74c346fd8396241939bf467f8e756656a93c5c9ffb835277f"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172329",
+    "statements_sha256": "db7b28f10604be5157c29e6f319e5f746d895af1698133a3c758798499346677",
+    "files": [
+      {
+        "name": "20261117014000_product_specific_contract_terms.sql",
+        "sha256": "db7b28f10604be5157c29e6f319e5f746d895af1698133a3c758798499346677"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172336",
+    "statements_sha256": "b1e7fb8b9c2bcff60247c5dd5e722eeb7702f7a12a6dfccaa27acabe1e32440c",
+    "files": [
+      {
+        "name": "20261117015000_new_contract_current_price.sql",
+        "sha256": "b1e7fb8b9c2bcff60247c5dd5e722eeb7702f7a12a6dfccaa27acabe1e32440c"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172401",
+    "statements_sha256": "0f9f2d99745ab7465e724ddce6e68935d656dca4139f08726c4e040ca523be80",
+    "files": [
+      {
+        "name": "20261117016000_contract_customer_fields.sql",
+        "sha256": "0f9f2d99745ab7465e724ddce6e68935d656dca4139f08726c4e040ca523be80"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172501",
+    "statements_sha256": "bbea373dd16da89d2f729affdb4933cbddc35c3d2c69f886ec96a2f8abae0686",
+    "files": [
+      {
+        "name": "20261117017000_inbound_webphone_calls.sql",
+        "sha256": "bbea373dd16da89d2f729affdb4933cbddc35c3d2c69f886ec96a2f8abae0686"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172512",
+    "statements_sha256": "320854866c07ed01e7dd615cc81460131148236a28ecd69cbab28d4e9f19da94",
+    "files": [
+      {
+        "name": "20261117018000_recording_capture_boundary.sql",
+        "sha256": "320854866c07ed01e7dd615cc81460131148236a28ecd69cbab28d4e9f19da94"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172516",
+    "statements_sha256": "0fcb44cb863d24518ba74a281203cb4db2b8f6f4d46d13ce3156c27f712eb1e2",
+    "files": [
+      {
+        "name": "20261117019000_product_creation_atomic_audit.sql",
+        "sha256": "0fcb44cb863d24518ba74a281203cb4db2b8f6f4d46d13ce3156c27f712eb1e2"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172530",
+    "statements_sha256": "4868a38362792f7c5802184baf9dc9dba62c2fa8502c4926273af6ae032f6fee",
+    "files": [
+      {
+        "name": "20261117020000_complaint_call_history.sql",
+        "sha256": "4868a38362792f7c5802184baf9dc9dba62c2fa8502c4926273af6ae032f6fee"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172547",
+    "statements_sha256": "e70a7bb61ee2eadbd78c1de87337459c230473364f38bf333247c64ef7883405",
+    "files": [
+      {
+        "name": "20261222020000_undelivered_messages_and_sms_retry.sql",
+        "sha256": "e70a7bb61ee2eadbd78c1de87337459c230473364f38bf333247c64ef7883405"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172555",
+    "statements_sha256": "790571e087f8a8477f406b46e5edcf0cce0b9eb2e52f53b0c863c93e6b144a35",
+    "files": [
+      {
+        "name": "20261222030000_revoke_api_key.sql",
+        "sha256": "790571e087f8a8477f406b46e5edcf0cce0b9eb2e52f53b0c863c93e6b144a35"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172604",
+    "statements_sha256": "c64a0df99d59590699b0496e354d4d4106ae5eba0c06d8d72b35dfc1e6cc5e5e",
+    "files": [
+      {
+        "name": "20261222040000_mfa_for_everyone_enrolled.sql",
+        "sha256": "c64a0df99d59590699b0496e354d4d4106ae5eba0c06d8d72b35dfc1e6cc5e5e"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222172955",
+    "statements_sha256": "e2d9a1acdb9c969774aeb8770a9614fc60fd658db9db08eaa5c20be17f931356",
+    "files": [
+      {
+        "name": "20261222050000_customer_visibility_once_per_query.sql",
+        "sha256": "e2d9a1acdb9c969774aeb8770a9614fc60fd658db9db08eaa5c20be17f931356"
+      }
+    ]
   }
 ]
