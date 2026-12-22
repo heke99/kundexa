@@ -33,7 +33,6 @@ Följande måste godkännas före försäljning eller skarp kundtrafik.
 - RLS-penetrationstest med minst två tenants och samtliga roller.
 - Backup/restore-test med dokumenterad RTO och RPO.
 - Extern malware-scanner konfigurerad; `REQUIRE_IMPORT_MALWARE_SCAN=true`; ren och infekterad testfil verifierade.
-- MFA-enforcement för adminroller.
 - Key rotation, incidentprocess, loggexport och larm.
 - Lasttest av dialer, webhook retries, outbox, automationer, katalogsökning, segment och importvolymer.
 - Browser-, tillgänglighets-, SAST-, DAST- och penetrationstest.

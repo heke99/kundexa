@@ -1,12 +1,10 @@
-// Det som händer efter registreringen: tappat mejl, glömt lösenord och
-// tvåstegsinloggning.
+// Det som händer efter registreringen: tappat mejl, glömt lösenord och inloggning
+// med bara e-post och lösenord.
 import { randomUUID } from "node:crypto";
-import { saveSecret, totp } from "../support/mfa";
-import { db, firstLink, mailTo, must } from "../support/services";
+import { asUser, db, firstLink, mailTo, must } from "../support/services";
 import { readStack } from "../support/settings.mjs";
 import { expect, test, type Page } from "../support/test";
-import { createClient } from "@supabase/supabase-js";
-import { PASSWORD, acceptInvitation, card, enterPassword, expectMessage, passMfa, signIn } from "../support/ui";
+import { PASSWORD, acceptInvitation, card, enterPassword, expectMessage, signIn } from "../support/ui";
 import { world } from "../support/world";
 
 async function invite(page: Page, email: string, firstName: string) {
@@ -103,43 +101,14 @@ test("den som glömt sitt lösenord kan återställa det", async ({ as, anonymou
   await expect(page).toHaveURL(/\/app$/);
 });
 
-test.describe("tvåstegsinloggning", () => {
-  test.describe.configure({ mode: "serial" });
-  const email = `tvasteg.${randomUUID().slice(0, 8)}@e2e.test`;
-
-  test("användaren kan lägga till en autentiseringsapp", async ({ as, anonymous }) => {
-    const owner = await as("a");
-    await invite(owner, email, "Mia");
-    await expectMessage(owner, "Användaren skapades");
-    const page = await anonymous();
-    await acceptInvitation(page, email);
-    await expect(page).toHaveURL(/\/app$/);
-    await page.goto("/mfa");
-    await page.getByRole("button", { name: "Lägg till autentiseringsapp" }).click();
-    await page.getByText("Lägg till nyckeln manuellt").click();
-    const secret = await page.locator("code").innerText();
-    saveSecret(email, secret);
-    await page.getByLabel("Engångskod").fill(totp(secret));
-    await page.getByRole("button", { name: "Verifiera" }).click();
-    await expect(page).toHaveURL(/\/app$/);
-    const users = await must(db.auth.admin.listUsers({ page: 1, perPage: 1000 }).then(({ data, error }) => ({ data, error })));
-    const user = users.users.find((entry) => entry.email === email)!;
-    const factors = await must(db.auth.admin.mfa.listFactors({ userId: user.id }));
-    expect(factors.factors.map((factor) => factor.status)).toEqual(["verified"]);
-  });
-
-  test("nästa inloggning kräver koden", async ({ anonymous }) => {
-    const page = await anonymous();
-    await enterPassword(page, email);
-    await expect(page).not.toHaveURL(/\/login/);
-    await expect(page.getByLabel("Engångskod")).toBeVisible({ timeout: 5_000 });
-    // Utan koden nås ingenting, varken sidorna eller databasen.
-    await page.goto("/app/customers");
-    await expect(page).toHaveURL(/\/mfa/);
-    const half = createClient(readStack().apiUrl, readStack().anonKey, { auth: { persistSession: false } });
-    await half.auth.signInWithPassword({ email, password: PASSWORD });
-    expect((await half.from("tenants").select("id")).data).toEqual([]);
-    await passMfa(page, email);
-    await expect(page).toHaveURL(/\/app$/);
-  });
+test("en administratör loggar in med bara e-post och lösenord", async ({ anonymous }) => {
+  const page = await anonymous();
+  await signIn(page, world.a.people.owner!.email);
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app/users");
+  await expect(page).toHaveURL(/\/app\/users/);
+  expect((await page.goto("/mfa"))?.status(), "sidan för koden finns inte").toBe(404);
+  // Databasen frågar inte heller efter något mer än lösenordet.
+  const owner = await asUser(world.a.people.owner!);
+  expect((await must(owner.from("tenants").select("id"))).map((tenant) => tenant.id)).toEqual([world.a.id]);
 });

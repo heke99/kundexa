@@ -1,5 +1,4 @@
 import { expect, type Page } from "@playwright/test";
-import { saveSecret, savedSecret, totp } from "./mfa";
 import { firstLink, mailTo } from "./services";
 
 export const PASSWORD = "Hemligt-Ord-2026!";
@@ -12,29 +11,14 @@ export async function enterPassword(page: Page, email: string, password = PASSWO
   await page.getByRole("button", { name: "Logga in" }).click();
 }
 
-/**
- * Lägger till eller använder autentiseringsappen när Kundexa kräver det, och gör
- * ingenting annars: den krävs av administratörer och av alla som slagit på den.
- */
-export async function passMfa(page: Page, email: string) {
-  const enroll = page.getByRole("button", { name: "Lägg till autentiseringsapp" });
-  const code = page.getByLabel("Engångskod");
-  const elsewhere = page.getByRole("button", { name: "Logga ut" }).or(page.locator(".form-error"));
-  await enroll.or(code).or(elsewhere).first().waitFor({ timeout: 8_000 }).catch(() => undefined);
-  if (!/\/mfa/.test(page.url())) return;
-  if (await enroll.isVisible()) {
-    await enroll.click();
-    await page.getByText("Lägg till nyckeln manuellt").click();
-    saveSecret(email, await page.locator("code").innerText());
-  }
-  await code.fill(totp(savedSecret(email)!));
-  await page.getByRole("button", { name: "Verifiera" }).click();
-  await expect(page).not.toHaveURL(/\/mfa/);
+/** Väntar tills inloggningen har gett ett svar: en sida innanför, eller ett fel. */
+export async function signedInOrRefused(page: Page) {
+  await page.getByRole("button", { name: "Logga ut" }).or(page.locator(".form-error")).first().waitFor({ timeout: 8_000 }).catch(() => undefined);
 }
 
 export async function signIn(page: Page, email: string, password = PASSWORD) {
   await enterPassword(page, email, password);
-  await passMfa(page, email);
+  await signedInOrRefused(page);
 }
 
 /** Öppnar inbjudan i mejlet och väljer lösenord, som den inbjudna gör. */
@@ -45,7 +29,7 @@ export async function acceptInvitation(page: Page, email: string, password = PAS
   await page.getByLabel("Nytt lösenord", { exact: true }).fill(password);
   await page.getByLabel("Bekräfta nytt lösenord").fill(password);
   await page.getByRole("button", { name: "Aktivera konto" }).click();
-  await passMfa(page, email);
+  await signedInOrRefused(page);
 }
 
 /** Sidans egna fel- och klarmeddelanden. */

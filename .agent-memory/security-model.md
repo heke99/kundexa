@@ -10,4 +10,4 @@
 - Retention, legal hold, DSAR, audit och minimal suppression.
 - Immutabla signerade/låsta dokument med SHA-256-bevis.
 
-Kvar före produktion: extern SAST/DAST/pentest, tvåtenanttest i riktig Supabase, MFA, key rotation, SIEM/larm, backup/restore, malware-scanner och juridiskt godkännande.
+Kvar före produktion: extern SAST/DAST/pentest, tvåtenanttest i riktig Supabase, key rotation, SIEM/larm, backup/restore, malware-scanner och juridiskt godkännande.

@@ -41,7 +41,6 @@ alter default privileges for role postgres in schema public grant execute on fun
   // inte bara registrering. Produktionen har den påslagen; registreringen är
   // stängd med `[auth] enable_signup = false`.
   //
-  // Tvåstegsverifiering är av lokalt om den inte slås på, men på i produktionen.
   const config = readFileSync(path.join(repoRoot, "supabase/config.toml"), "utf8")
     .replace(/(\[auth\.email\]\nenable_signup = )false/, "$1true");
   writeFileSync(path.join(target, "config.toml"), `${config.trimEnd()}
@@ -51,9 +50,6 @@ sign_in_sign_ups = 10000
 token_verifications = 10000
 token_refresh = 10000
 
-[auth.mfa.totp]
-enroll_enabled = true
-verify_enabled = true
 `);
   return migrations;
 }

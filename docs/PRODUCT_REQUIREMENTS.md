@@ -1013,7 +1013,6 @@ Systemet ska byggas med:
 * Multi-tenant-isolering
 * Rollbaserad behörighet
 * Fältnivåbehörighet
-* MFA
 * Kryptering under överföring
 * Kryptering i lagring
 * Säker sessionshantering

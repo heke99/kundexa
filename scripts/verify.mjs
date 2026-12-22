@@ -295,10 +295,12 @@ assert.match(platformAuthBody, /from\("platform_memberships"\)/, "Platform conte
 assert.doesNotMatch(platformAuthBody, /getAppContext\(/, "Platform context must not depend on tenant app context");
 assert.doesNotMatch(platformAuthBody, /active_tenant_id/, "Platform context must not depend on active_tenant_id");
 const appLayout = await readFile(join(root, "src/app/(dashboard)/app/layout.tsx"), "utf8");
-assert.match(appLayout, /x-kundexa-path/, "Shared app layout must distinguish platform and tenant surfaces");
-assert.match(appLayout, /const platform = await getPlatformContext\(\)/, "Platform surfaces must use the independent platform context in the layout");
+assert.match(appLayout, /const ctx = await getAppContext\(\)/, "Tenant surfaces must use the tenant context in the layout");
+const platformLayout = await readFile(join(root, "src/app/(platform)/app/platform/layout.tsx"), "utf8");
+assert.match(platformLayout, /const platform = await getPlatformContext\(\)/, "Platform surfaces must use the independent platform context in their own layout");
+assert.doesNotMatch(platformLayout, /getAppContext|x-kundexa-path/, "Platform layout must not depend on tenant context or a path hint");
 const supabaseProxy = await readFile(join(root, "src/lib/supabase/proxy.ts"), "utf8");
-assert.match(supabaseProxy, /requestHeaders\.set\("x-kundexa-path", request\.nextUrl\.pathname\)/, "Proxy must overwrite the internal path hint used by the shared layout");
+assert.match(supabaseProxy, /requestHeaders\.set\("x-kundexa-path", request\.nextUrl\.pathname\)/, "Proxy must overwrite the internal path hint used by the tenant layout");
 assert.doesNotMatch(bootstrapPlatformOwner, /Slutför tenant-onboarding innan \/app\/platform\/telephony/, "Platform owner bootstrap must not require tenant onboarding");
 // Nummertilldelning. Den ersatte leverantörens allokeringsmodell och är nu en
 // rad i `phone_numbers` plus ett val per företag, team, lista eller kampanj.
@@ -454,7 +456,7 @@ for (const relative of [
   "src/app/actions/organization.ts",
   "src/app/actions/platform-lists.ts",
   "src/app/api/v1/platform/lists/import/route.ts",
-  "src/app/(dashboard)/app/platform/lists/page.tsx",
+  "src/app/(platform)/app/platform/lists/page.tsx",
   "src/app/(dashboard)/app/teams/page.tsx",
   "src/app/(dashboard)/app/users/page.tsx",
   "src/components/app-shell/topbar.tsx",

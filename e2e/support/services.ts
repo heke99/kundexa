@@ -3,7 +3,6 @@
 import { createDecipheriv, createHash, createHmac, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect } from "@playwright/test";
-import { savedSecret, totp } from "./mfa";
 import { readStack, secrets, urls } from "./settings.mjs";
 
 const stack = readStack();
@@ -17,13 +16,6 @@ export async function asUser(person: { email: string; password: string }): Promi
   const client = createClient(stack.apiUrl, stack.anonKey, clientOptions);
   const { error } = await client.auth.signInWithPassword({ email: person.email, password: person.password });
   if (error) throw error;
-  const secret = savedSecret(person.email);
-  if (secret) {
-    const { data: factors, error: factorError } = await client.auth.mfa.listFactors();
-    if (factorError) throw factorError;
-    const { error: codeError } = await client.auth.mfa.challengeAndVerify({ factorId: factors.totp[0].id, code: totp(secret) });
-    if (codeError) throw codeError;
-  }
   return client;
 }
 

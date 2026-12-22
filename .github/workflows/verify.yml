@@ -62,7 +62,6 @@ jobs:
           node scripts/audit-invitation-regressions.cjs
           node scripts/deployment-schema-tests.mjs
           node scripts/audit-approval-readiness.cjs
-          node scripts/audit-mfa-regressions.cjs
           node scripts/audit-raw-deletion-regressions.cjs
           node scripts/audit-ftp-compatibility.cjs
           node scripts/audit-native-http-regressions.cjs

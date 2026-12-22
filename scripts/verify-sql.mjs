@@ -36,7 +36,7 @@ await db.exec(`
   $$;
   create function auth.jwt() returns jsonb language sql stable as $$
     select jsonb_build_object(
-      'aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true),''),'aal2'),
+      'aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true),''),'aal1'),
       'sub', nullif(current_setting('request.jwt.claim.sub', true),''),
       'role', coalesce(nullif(current_setting('request.jwt.claim.role', true),''), 'authenticated')
     )

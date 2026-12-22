@@ -88,6 +88,9 @@ for (const migration of migrations) {
   }
 }
 
+// The replay above passes through the period when a code was required. Everything
+// below runs as people sign in now: with a password alone.
+await db.exec("select set_config('request.jwt.claim.aal','aal1',false);");
 
 const T='40000000-0000-4000-8000-000000000001',A='40000000-0000-4000-8000-000000000002',B='40000000-0000-4000-8000-000000000003',V='40000000-0000-4000-8000-000000000004';
 await db.exec(`insert into auth.users(id,email) values('${A}','audit-a@example.test'),('${B}','audit-b@example.test'),('${V}','audit-v@example.test');
@@ -300,16 +303,17 @@ await rejectedAs("insert into public.spatial_ref_sys values(1)",[],'permission d
 await rejectedAs("select public.st_estimatedextent('public','customers')",[],'permission denied');
 await db.exec('reset role;');
 console.log('PASS: effective PostGIS fixture ACL denies anonymous writes and privileged extent execution.');
-// Explicit AAL1 is denied at direct RLS and SECURITY DEFINER command boundaries.
-await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${B}',false);select set_config('request.jwt.claim.role','authenticated',false);select set_config('request.jwt.claim.aal','aal1',false);`);
-if((await db.query('select public.current_tenant_id() as id')).rows[0].id!==null)throw Error('MFA AAL1 tenant context bypass');
-if(!(await db.query('select public.current_user_mfa_required() as required')).rows[0].required)throw Error('Admin MFA not required');
-if((await db.query('select id from public.teams where id=$1',[otherTeam])).rows.length)throw Error('MFA AAL1 direct RLS bypass');
-await rejectedAs("select public.queue_email_message($1,'MFA','fixture','mfa-aal1-fixture','customer_service')",[atomicCustomer],'authentication_required');
-await db.exec("select set_config('request.jwt.claim.aal','aal2',false);");
-if((await db.query('select public.current_tenant_id() as id')).rows[0].id!==T)throw Error('Verified MFA lost legitimate tenant');
-if((await db.query('select id from public.teams where id=$1',[otherTeam])).rows.length!==1)throw Error('Verified MFA lost legitimate owner access');
-console.log('PASS: administrator AAL1 denied by tenant context, direct RLS and RPC; AAL2 restores legitimate tenant access.');
+// A password is enough for an administrator; a request without a user is not.
+await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${B}',false);select set_config('request.jwt.claim.role','authenticated',false);`);
+if((await db.query('select public.current_user_mfa_required() as required')).rows[0].required)throw Error('Administrator was asked for a second step');
+if((await db.query('select public.current_tenant_id() as id')).rows[0].id!==T)throw Error('Password session lost legitimate tenant');
+if((await db.query('select id from public.teams where id=$1',[otherTeam])).rows.length!==1)throw Error('Password session lost legitimate owner access');
+await db.exec("select set_config('request.jwt.claim.sub','',false);");
+if((await db.query('select public.current_tenant_id() as id')).rows[0].id!==null)throw Error('Tenant context without a user');
+if((await db.query('select id from public.teams')).rows.length)throw Error('Direct RLS access without a user');
+await rejectedAs("select public.queue_email_message($1,'Fixture','fixture','no-user-fixture','customer_service')",[atomicCustomer],'authentication_required');
+await db.exec(`select set_config('request.jwt.claim.sub','${B}',false);`);
+console.log('PASS: an administrator reaches the own tenant with a password alone; tenant context, direct RLS and RPC refuse a request without a user.');
 await db.exec('reset role;');
 const physicalRaw=(await db.query(`insert into public.raw_payloads(tenant_id,ingestion_run_id,permission_id,content_type,payload_sha256,payload_ciphertext,storage_path,retention_until,metadata) values($1,$2,$3,'application/json','physical-fixture','encrypted-fixture',$4,now()-interval '1 day','{"storage_bucket":"raw-payloads"}') returning id`,[T,fencedIngestion,ingestionPermission,T+'/raw/physical-fixture.json'])).rows[0].id;
 await db.exec("set role service_role;select set_config('request.jwt.claim.role','service_role',false);");
@@ -343,7 +347,7 @@ create policy fixture_own on public.audit_policy_fixture for select to authentic
 create policy fixture_admin on public.audit_policy_fixture for all to authenticated using(public.is_tenant_admin(tenant_id)) with check(public.is_tenant_admin(tenant_id));`);
 await db.query('insert into public.audit_policy_fixture(id,tenant_id,owner_uid,visible) values(1,$1,$3,true),(2,$1,$3,false),(3,$1,$4,false),(4,$2,$3,true),(5,$2,$3,false)',[T,isolatedTenant,A,B]);
 async function policyMatrix(){const results=[];for(const [role,uid] of [['anon',''],['authenticated',A],['authenticated',B],['authenticated',V]]){
- await db.exec(`set role ${role};`);await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role',$2,false),set_config('request.jwt.claim.aal','aal2',false)",[uid,role]);
+ await db.exec(`set role ${role};`);await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role',$2,false)",[uid,role]);
  results.push((await db.query('select id from public.audit_policy_fixture order by id')).rows.map(r=>r.id));
  if(uid===A&&(await db.query('update public.audit_policy_fixture set value=1 where id=2 returning id')).rows.length)throw Error('Select policy granted update');
  if(uid===B){if((await db.query('update public.audit_policy_fixture set value=2 where id=3 returning id')).rows.length!==1)throw Error('Admin update denied');await rejectedAs('insert into public.audit_policy_fixture(id,tenant_id) values(6,$1)',[isolatedTenant],'row-level security');await db.query('insert into public.audit_policy_fixture(id,tenant_id) values(6,$1)',[T]);await db.query('delete from public.audit_policy_fixture where id=6');}
@@ -452,9 +456,7 @@ await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub',
 await readinessDenied('select public.renew_tenant_invitation($1)',[renewalInvitation],'invitation_renewal_permission_required');
 await db.exec(`select set_config('request.jwt.claim.sub','${B2}',false);`);
 await readinessDenied('select public.renew_tenant_invitation($1)',[renewalInvitation],'invitation_not_found');
-await db.exec(`select set_config('request.jwt.claim.sub','${B}',false);select set_config('request.jwt.claim.aal','aal1',false);`);
-await denied('select public.renew_tenant_invitation($1)',[renewalInvitation]);
-await db.exec(`select set_config('request.jwt.claim.aal','aal2',false);`);
+await db.exec(`select set_config('request.jwt.claim.sub','${B}',false);`);
 const renewed=(await db.query('select public.renew_tenant_invitation($1) as expiry',[renewalInvitation])).rows[0].expiry;
 const repeated=(await db.query('select public.renew_tenant_invitation($1) as expiry',[renewalInvitation])).rows[0].expiry;
 if(String(renewed)!==String(repeated)||Date.parse(renewed)<=Date.now())throw Error('Invitation renewal not future/idempotent');
@@ -475,7 +477,7 @@ await db.query(`update public.tenant_invitations set revoked_at=now() where id=$
 await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${B}',false);`);
 await readinessDenied('select public.renew_tenant_invitation($1)',[identityInvitation],'pending_invitation_required');
 await db.exec('reset role;');
-console.log('PASS: expired invitation renewal is tenant/admin/MFA scoped and idempotent, preserves invited role, records one audit, denies revoked/accepted invitations, binds Auth identity and requires the invitee to activate.');
+console.log('PASS: expired invitation renewal is tenant/admin scoped and idempotent, preserves invited role, records one audit, denies revoked/accepted invitations, binds Auth identity and requires the invitee to activate.');
 
 
 await db.exec('reset role;');
@@ -703,7 +705,7 @@ await db.exec('drop trigger product_audit_probe on public.audit_logs;');
 console.log('PASS: generic product/initial price/one creation audit commit atomically, explicit zero preserved, audit failure rolls back product and price.');
 
 // Complaint search: exact tenant/team, identity, date/time and platform audit.
-await db.exec(`reset role;select set_config('request.jwt.claim.role','authenticated',false);select set_config('request.jwt.claim.aal','aal2',false);`);
+await db.exec(`reset role;select set_config('request.jwt.claim.role','authenticated',false);`);
 const complaintCustomer=(await db.query(`insert into public.customers(tenant_id,customer_type,display_name,assigned_user_id) values($1,'company','Complaint Fixture Customer',$2) returning id`,[T,A])).rows[0].id;
 await db.query(`update public.profiles set full_name='Complaint Fixture Seller' where id=$1`,[A]);
 const complaintCalls=[];
@@ -725,9 +727,7 @@ foundHistory=await history();if(foundHistory.total!==1||foundHistory.data[0].sel
 await readinessDenied('select public.search_call_history($1,$2,$3,50,0,true)',histArgs,'platform_call_search_permission_required');
 await db.exec(`select set_config('request.jwt.claim.sub','${B2}',false);`);
 const foreignHistory=await history();if(foreignHistory.total!==1||foreignHistory.data[0].id!==foreignComplaintCall)throw Error('Another tenant saw complaint call history');
-await db.exec(`reset role;insert into public.platform_memberships(user_id,role,status) values('${B}','platform_admin','active');set role authenticated;select set_config('request.jwt.claim.sub','${B}',false);select set_config('request.jwt.claim.aal','aal1',false);`);
-await readinessDenied('select public.search_call_history($1,$2,$3,50,0,true)',histArgs,'platform_call_search_permission_required');
-await db.exec(`select set_config('request.jwt.claim.aal','aal2',false);`);
+await db.exec(`reset role;insert into public.platform_memberships(user_id,role,status) values('${B}','platform_admin','active');set role authenticated;select set_config('request.jwt.claim.sub','${B}',false);`);
 if((await history(histArgs[0],histArgs[1],histArgs[2],50,0,true)).total!==3)throw Error('Authorized platform complaint search failed');
 await readinessDenied(`select public.search_call_history('x',null,null,50,0,true)`,[],'call_search_filters_invalid');
 await readinessDenied(`select public.search_call_history('',now(),now()-interval '1 day',50,0,true)`,[],'call_search_filters_invalid');
@@ -738,36 +738,28 @@ if(histAudit.platform!==true||JSON.stringify(histAudit).includes('Complaint'))th
 await db.exec(`create function pg_temp.fail_call_search_audit() returns trigger language plpgsql as $$begin if new.action='calls.history_searched' then raise exception 'call_search_audit_failed'; end if; return new; end$$;create trigger complaint_audit_probe before insert on public.audit_logs for each row execute function pg_temp.fail_call_search_audit();set role authenticated;`);
 await readinessDenied('select public.search_call_history($1,$2,$3,50,0,true)',histArgs,'call_search_audit_failed');
 await db.exec('reset role;drop trigger complaint_audit_probe on public.audit_logs;');
-console.log('PASS: complaint search by customer/national phone/seller/time, stable pagination, tenant/team isolation, MFA-gated platform access and fail-closed private audit.');
+console.log('PASS: complaint search by customer/national phone/seller/time, stable pagination, tenant/team isolation, platform access by role and fail-closed private audit.');
 
 {
   // Revoking an API key: administrators in the own tenant only, once, for good.
-  const as=async(user,aal='aal2')=>db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false),set_config('request.jwt.claim.aal','${aal}',false),set_config('request.jwt.claim.role','authenticated',false);set role authenticated;`);
+  const as=async(user)=>db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false),set_config('request.jwt.claim.role','authenticated',false);set role authenticated;`);
   const owner=async(sql,params)=>{await db.exec('reset role;');return (await db.query(sql,params)).rows;};
   const key=(await owner("insert into public.api_keys(tenant_id,name,key_prefix,key_hash,scopes,created_by) values($1,'Fixture','kx_live_fixture','fixture-hash','{customers:read}',$2) returning id",[T,B]))[0].id;
   const revoke='select public.revoke_api_key($1) as at';
   await as(A);await rejectedAs(revoke,[key],'api_key_admin_required');
   await as(V);await rejectedAs(revoke,[key],'api_key_admin_required');
   await as(B2);await rejectedAs(revoke,[key],'api_key_not_found');
-  await as(B,'aal1');await rejectedAs(revoke,[key],'authentication_required');
   await as(B);const first=(await db.query(revoke,[key])).rows[0].at;const second=(await db.query(revoke,[key])).rows[0].at;
   if(!first||String(first)!==String(second))throw Error('A second revocation moved the time');
   await db.exec('reset role;');await rejectedAs('update public.api_keys set revoked_at=null where id=$1',[key],'api_key_revocation_is_final');
   await db.query('update public.api_keys set last_used_at=now() where id=$1',[key]);
   if((await owner("select count(*)::int as n from public.audit_logs where action='api_key.revoked' and entity_id=$1::text",[key]))[0].n!==1)throw Error('Revocation audit is not exactly one row');
-  console.log('PASS: API key revocation is admin-only, tenant-bound, MFA-gated, audited once and final.');
+  console.log('PASS: API key revocation is admin-only, tenant-bound, audited once and final.');
 
-  // Two-step login binds everyone who has turned it on, and nobody who merely started.
-  const factor=(await owner("insert into auth.mfa_factors(user_id,status) values($1,'unverified') returning id",[V]))[0].id;
-  const context=async()=>(await db.query('select public.current_tenant_id() as tenant,public.current_user_mfa_required() as required,(select count(*)::int from public.products) as products')).rows[0];
-  await as(V,'aal1');let seen=await context();if(seen.tenant!==T||seen.required)throw Error('An unfinished enrolment locked the user out');
-  await owner("update auth.mfa_factors set status='verified' where id=$1",[factor]);
-  await as(V,'aal1');seen=await context();if(seen.tenant!==null||!seen.required||seen.products!==0)throw Error('Enrolled viewer passed without the code');
-  await as(V);seen=await context();if(seen.tenant!==T)throw Error('Enrolled viewer was refused after the code');
-  await owner('delete from auth.mfa_factors where id=$1',[factor]);
+  // Every public table still refuses a session without a user.
   const unguarded=await owner("select c.relname from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and not c.relispartition and (not c.relrowsecurity or not exists(select 1 from pg_policies p where p.schemaname='public' and p.tablename=c.relname and p.policyname='mfa_session_guard' and p.permissive='RESTRICTIVE')) and c.relname not in ('spatial_ref_sys','audit_policy_fixture')");
-  if(unguarded.length)throw Error(`Tables without the two-step guard: ${unguarded.map(row=>row.relname).join(', ')}`);
-  console.log('PASS: two-step login is asked of everyone who enabled it; every public table carries the guard.');
+  if(unguarded.length)throw Error(`Tables without the session guard: ${unguarded.map(row=>row.relname).join(', ')}`);
+  console.log('PASS: every public table carries the session guard.');
 
   // The fast customer policy must show exactly what the canonical row rule allows.
   const seller='40000000-0000-4000-8000-0000000000f1',paused='40000000-0000-4000-8000-0000000000f2';
@@ -792,7 +784,7 @@ console.log('PASS: complaint search by customer/national phone/seller/time, stab
     if(user===seller&&(Object.values(visible).some(id=>!actual.some(row=>row.id===id))||Object.values(hidden).some(id=>actual.some(row=>row.id===id))))throw Error('Seller sees the wrong customers');
     if(user===paused&&actual.length)throw Error('Paused seller sees customers');
   }
-  await as(seller,'aal2');await db.query("insert into public.customers(tenant_id,customer_type,display_name,assigned_user_id,created_by) values($1,'company','Vis new',$2,$2) returning id",[T,seller]);
+  await as(seller);await db.query("insert into public.customers(tenant_id,customer_type,display_name,assigned_user_id,created_by) values($1,'company','Vis new',$2,$2) returning id",[T,seller]);
   await rejectedAs('select private.tenant_context_before_mfa()',[],'permission denied');
   await db.exec('reset role;');
   console.log('PASS: customer policy equals the canonical rule for seller, paused seller, team lead, viewer, owner and another tenant.');

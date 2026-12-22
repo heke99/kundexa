@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { appEnv, repoRoot } from "../support/settings.mjs";
 import { asUser, db, firstLink, mailTo, must } from "../support/services";
 import { expect, test, type Page } from "../support/test";
-import { acceptInvitation, card, expectError, expectMessage, PASSWORD, passMfa, signIn } from "../support/ui";
+import { acceptInvitation, card, expectError, expectMessage, PASSWORD, signedInOrRefused, signIn } from "../support/ui";
 import { saveWorld, stateFor, type Company, type RoleKey, type World } from "../support/world";
 
 test.describe.configure({ mode: "serial" });
@@ -126,7 +126,7 @@ test.describe("företaget och dess ägare", () => {
     await page.getByLabel("Nytt lösenord", { exact: true }).fill(PASSWORD);
     await page.getByLabel("Bekräfta nytt lösenord").fill(PASSWORD);
     await page.getByRole("button", { name: "Aktivera konto" }).click();
-    await passMfa(page, emailFor("a", "owner"));
+    await signedInOrRefused(page);
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.locator(".tenant-chip")).toContainText(world.a.name);
     await rememberSignedIn(page, "a", "owner", "Olga Ägare A");

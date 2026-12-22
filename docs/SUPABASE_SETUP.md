@@ -42,8 +42,7 @@ Efter migrationerna skapas den första plattformsägaren genom betrodd SQL enlig
 1. Sätt Site URL till Kundexa-domänen.
 2. Lägg till lokal och produktionsdomän för `/auth/callback`.
 3. Konfigurera SMTP för auth-mail.
-4. Aktivera MFA-policy för adminroller före produktion.
-5. Begränsa publik signup när tenants ska provisioneras kontrollerat.
+4. Begränsa publik signup när tenants ska provisioneras kontrollerat.
 
 ## Storage
 

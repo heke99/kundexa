@@ -59,6 +59,6 @@
 
 - Tvåtenant-penetrationstest och extern SAST/DAST.
 - Skarp scanner, NIX- och dataprovider verifierade i staging.
-- MFA-enforcement och administrativ recoveryprocess.
+- Administrativ recoveryprocess. Inloggning sker med e-post och lösenord, utan autentiseringsapp (beslut 2026-12-22).
 - Backup/restore med RTO/RPO.
 - SIEM/larm, nyckelrotation, DPIA, biträdesavtal och livecallbackverifiering.

@@ -1,5 +1,4 @@
 import { isTemporaryAuthReadError } from "@/lib/security/auth-read-error";
-import { enforceMfaGate } from "@/lib/security/mfa";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +56,6 @@ export const getAppContext = cache(async (): Promise<AppContext> => {
   if (isTemporaryAuthReadError(authError)) throw new Error("authentication_service_unavailable");
   if (!user) redirect("/login");
   await enforceFirstLoginGate(supabase);
-  await enforceMfaGate(supabase);
 
   const [{ data: profile, error: profileError }, { data: platformMembership, error: platformMembershipError }] = await Promise.all([
     supabase.from("profiles").select("active_tenant_id").eq("id", user.id).maybeSingle(),
@@ -135,7 +133,6 @@ export const getPlatformContext = cache(async (): Promise<PlatformContext> => {
   if (isTemporaryAuthReadError(authError)) throw new Error("authentication_service_unavailable");
   if (!user) redirect("/login");
   await enforceFirstLoginGate(supabase);
-  await enforceMfaGate(supabase);
 
   const { data: membership, error } = await supabase
     .from("platform_memberships")

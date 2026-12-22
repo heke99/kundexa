@@ -4,7 +4,7 @@ import { roleLabel } from "@/lib/ui/labels";
 import { signOut } from "@/app/actions/auth";
 import { switchTenant } from "@/app/actions/organization";
 
-type TenantOption = { tenant_id: string; tenant_name: string; membership_role: string; is_active: boolean };
+export type TenantOption = { tenant_id: string; tenant_name: string; membership_role: string; is_active: boolean };
 
 export function Topbar({
   tenantName,

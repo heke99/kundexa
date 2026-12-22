@@ -86,14 +86,6 @@ export async function authenticateRequest(request: Request, requiredScope?: stri
   const securityState = Array.isArray(securityRows) ? securityRows[0] : securityRows;
   if (securityState?.must_change_password) throw jsonError("password_change_required", 403);
 
-  const mfaRequirement = await supabase.rpc("current_user_mfa_required");
-  if (mfaRequirement.error) throw jsonError("mfa_policy_unavailable",503);
-  if (mfaRequirement.data) {
-    const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assurance.error) throw jsonError("mfa_assurance_unavailable",503);
-    if (assurance.data.currentLevel !== "aal2") throw jsonError("mfa_required",403);
-  }
-
   const { data: profile, error: profileError } = await supabase.from("profiles").select("active_tenant_id").eq("id", user.id).maybeSingle();
   if (profileError) throw jsonError("workspace_context_unavailable", 503);
   if (!profile?.active_tenant_id) throw jsonError("active_tenant_required", 403);

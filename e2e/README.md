@@ -46,7 +46,7 @@ och inloggningarna de skapar.
 
 | Fil | Flöde |
 |---|---|
-| 01, 03 | Nytt företag, inbjudan och tappad inbjudan, inloggning, roller, tvåstegsverifiering, glömt lösenord |
+| 01, 03 | Nytt företag, inbjudan och tappad inbjudan, inloggning, roller, glömt lösenord |
 | 02 | Nummer, anslutningar, produkt, pris och avtalsmall |
 | 04–06 | Kunder, listor, filimport, team |
 | 07 | Kontroller av inställningar och anslutningar |

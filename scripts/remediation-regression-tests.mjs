@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import ts from "typescript";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
@@ -62,8 +63,8 @@ const [
   read("src/app/api/v1/telephony/webphone/session/route.ts"),
   read("src/lib/telephony/webphone/sinch.ts"),
   read("supabase/migrations/202609170003_dial_on_sinch.sql"),
-  read("src/app/(dashboard)/app/platform/page.tsx"),
-  read("src/app/(dashboard)/app/platform/lists/page.tsx"),
+  read("src/app/(platform)/app/platform/page.tsx"),
+  read("src/app/(platform)/app/platform/lists/page.tsx"),
   read("src/lib/supabase/auth-admin-users.ts"),
   read("src/app/actions/contracts.ts"),
   read("src/lib/contracts/api-service.ts"),
@@ -187,8 +188,10 @@ assert.doesNotMatch(platformContextBody, /getAppContext\(/);
 assert.doesNotMatch(platformContextBody, /active_tenant_id/);
 assert.match(auth, /if \(platformRole\) redirect\("\/app\/platform"\)/);
 assert.match(proxy, /requestHeaders\.set\("x-kundexa-path", request\.nextUrl\.pathname\)/);
-assert.match(appLayout, /platformMode = pathname === "\/app\/platform"/);
-assert.match(appLayout, /const platform = await getPlatformContext\(\)/);
+const platformLayout = await readFile(new URL("../src/app/(platform)/app/platform/layout.tsx", import.meta.url), "utf8");
+assert.match(platformLayout, /const platform = await getPlatformContext\(\)/);
+// A frame shared with `/app` holds that page's redirect to `/app/platform` and repeats it forever.
+assert(!existsSync(new URL("../src/app/(dashboard)/app/platform", import.meta.url)), "Platform pages must not share the tenant workspace layout");
 
 assert.match(organizationActions, /export async function switchTenant[\s\S]*supabase\.auth\.getUser\(\)/);
 const organizationAst = ts.createSourceFile("organization.ts", organizationActions, ts.ScriptTarget.Latest, true);
@@ -477,10 +480,8 @@ console.log("Every Vercel-scheduled Edge worker records a heartbeat through the 
     ? route === "/app"
     : route === rule || route.startsWith(`${rule}/`));
 
-  // `/app/platform*` is exempt because the layout returns early for it on a
-  // platform context, before the tenant guard runs — a different gate, not a
-  // missing one. That branch is already pinned above, where `appLayout` is
-  // asserted to compute `platformMode` and call `getPlatformContext`.
+  // The platform pages are not here: they have their own layout and their own
+  // gate, `getPlatformContext`, which is pinned above.
   const unreachable = routes.filter((route) =>
     !route.includes("[") && !route.startsWith("/app/platform") && !resolves(route));
   assert.deepEqual(unreachable, [],
@@ -568,6 +569,7 @@ console.log("Every dashboard page has an access rule and a navigation path.");
     }
   };
   walk(join(base, "src/app/(dashboard)/app"), "/app");
+  walk(join(base, "src/app/(platform)/app"), "/app");
 
   // `/app/lists/[id]` gates its whole management column on the RPC
   // `can_manage_customer_list`, which asks the database who manages *this* list
@@ -625,6 +627,7 @@ console.log("Every role-restricted form is gated on the permission its action as
     }
   };
   walkPages(join(base, "src/app/(dashboard)/app"), "/app");
+  walkPages(join(base, "src/app/(platform)/app"), "/app");
 
   // a literal target matches a dynamic route segment-for-segment
   const routeFor = (target) => {

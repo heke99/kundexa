@@ -9,4 +9,4 @@
 - Privilegierade UI-actions ska använda autentiserad klient och RPC:er som härleder aktiv tenant.
 - Server/service-RPC:er ska kräva service-role och explicit validera tenant/resource-samband.
 
-MFA-enforcement och administrativ recoveryprocess är produktionsblockerare.
+Inloggning sker med e-post och lösenord, utan autentiseringsapp (beslut 2026-12-22). Administrativ recoveryprocess är produktionsblockerare.
