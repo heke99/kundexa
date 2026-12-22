@@ -8,7 +8,8 @@
 | GitHub `verify` på `4fbcd10` | PASS |
 | Vercel produktion | READY, `/api/health` 200, startsidan och inloggningen 200 |
 | `/api/ready` | 503, enda orsak `emailWebhookVerified`, som före releasen. Alla sju arbetare friska |
-| `deploy-edge-functions` | FAIL: 401, ogiltig nyckel. `process-outbox` kvar på version 26 |
+| `deploy-edge-functions` | PASS i andra försöket, efter ny nyckel. Första: 401 |
+| `process-outbox` version 27 i Supabases Edge-miljö | PASS: startar på 64 ms och svarar 200 enligt loggen. Inga jobb i kön, så inget riktigt mejl eller bevisdokument är skapat |
 | Registrera ett samtal eller skriva under i produktionen | NOT RUN: skulle skapa riktiga poster |
 
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen

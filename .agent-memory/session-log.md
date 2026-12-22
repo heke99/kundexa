@@ -2,7 +2,7 @@
 
 ## 2026-12-22 Release av steg 1
 
-Användaren svarade "Släpp steg 1". Pro-planens dagliga säkerhetskopia och löpande WAL-arkivering är grunden för återställning; tidigare funktionsinställning och versionsnummer noterades före ändringen. Kopian i Supabase kunde inte listas härifrån, eftersom nyckeln till Supabases API är ogiltig.
+Användaren svarade "Släpp steg 1" och förnyade därefter nyckeln i GitHub. Pro-planens dagliga säkerhetskopia och löpande WAL-arkivering är grunden för återställning; tidigare funktionsinställning och versionsnummer noterades före ändringen. Kopian i Supabase kunde inte listas härifrån, eftersom nyckeln till Supabases API är ogiltig.
 
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 

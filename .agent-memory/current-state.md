@@ -2,10 +2,11 @@
 
 ## 2026-12-22 Release av steg 1
 
-Delvis infört i produktionen efter användarens klartecken. `main` är `4fbcd10`.
+Infört i produktionen efter användarens klartecken. `main` är `4fbcd10`.
 
 - LIVE: databasändringen (registrerad i produktionen som `20261222154112`, i repot `20261222010000`; den går att köra igen utan verkan) och webben, Vercel `dpl_5kgxeDCzJo9FQ3Xu5YbtmfC5eYbu`.
-- INTE LIVE: `process-outbox`, som är kvar på version 26. Workflowen `deploy-edge-functions` (run 51098984286) föll på 401, ogiltig `SUPABASE_ACCESS_TOKEN`. KF-14, KF-22 och KF-25 gäller därför fortfarande i produktionen.
+- LIVE: alla sju Edge-funktioner från `main`, `process-outbox` version 27. Workflowen `deploy-edge-functions` (run 51098984286) föll först på 401 och gick igenom när användaren hade förnyat `SUPABASE_ACCESS_TOKEN`.
+- Företagen saknar e-postadress på sitt juridiska bolag. KF-14 får därför ingen verkan förrän den är ifylld.
 
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 

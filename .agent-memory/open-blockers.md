@@ -2,14 +2,13 @@
 
 ## 2026-12-22 Release av steg 1
 
-- `SUPABASE_ACCESS_TOKEN` i GitHub måste förnyas av användaren. Kör sedan om de fallna jobben i run 51098984286. Utan det når KF-14, KF-22 och KF-25 inte produktionen.
-- Företagen saknar fortfarande e-postadress på sitt juridiska bolag.
+- Företagen saknar e-postadress på sitt juridiska bolag. Användaren fyller i den under Administration.
 
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
-Innan steg 1 är helt släppt:
+Steg 1 är släppt, se avsnittet ovan.
 
-- `SUPABASE_ACCESS_TOKEN` i GitHub måste förnyas, annars deployas inte `process-outbox` när grenen tas in i `main`. Funktionen bär nu ett typsnitt på cirka 420 kB och ska deployas av workflowen, inte klistras in för hand.
+- LÖST: `SUPABASE_ACCESS_TOKEN` i GitHub är förnyad. `process-outbox` bär nu ett typsnitt på cirka 420 kB och ska deployas av workflowen, inte klistras in för hand.
 - Inget av företagen i produktionen har e-postadress på sitt juridiska bolag. Tills den är ifylld får kundmejl ingen svarsadress (KF-14 löser bara att adressen används).
 
 ## 2026-12-22 Granskning av alla flöden och e2e-svit
@@ -20,7 +19,7 @@ Kräver användaren eller en operatör:
 - `IMPORT_SCANNER_URL` saknas bland samma variabler. Filimport är därför avstängd i produktionen.
 - Resend-webhooken är fortfarande inte registrerad. Det är det enda som gör `/api/ready` till 503.
 - Den godkända avtalsmallen har platshållare och saknar produktkoppling.
-- `SUPABASE_ACCESS_TOKEN` för workflow `deploy-edge-functions` har gått ut.
+- LÖST 2026-12-22: `SUPABASE_ACCESS_TOKEN` för workflow `deploy-edge-functions` hade gått ut.
 - Riktigt samtal, SMS och mejl är inte provat.
 
 PR #57 kräver detta innan den kan tas in:

@@ -2,7 +2,7 @@
 
 ## 2026-12-22 Release av steg 1
 
-Databasändringen och webben för steg 1 är i produktion och kontrollerade. `process-outbox` återstår.
+Databasändringen, webben och Edge-funktionerna för steg 1 är i produktion och kontrollerade.
 
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 

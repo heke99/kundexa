@@ -2,8 +2,8 @@
 
 ## 2026-12-22 Release av steg 1
 
-1. När användaren har förnyat `SUPABASE_ACCESS_TOKEN`: kör om de fallna jobben i run 51098984286, kontrollera att `process-outbox` har en ny version och att arbetarna är friska i `/api/ready`.
-2. Be användaren om beslut om steg 2.
+1. Be användaren om beslut om steg 2.
+2. När företagens e-postadresser och ett svenskt nummer finns: prova ett riktigt samtal, SMS, avtal med underskrift och påminnelse.
 
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
