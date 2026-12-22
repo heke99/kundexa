@@ -32,7 +32,7 @@ export default async function DialerPage({ searchParams }: { searchParams: Promi
       ? supabase.from("customers").select("id,display_name,phone_e164,do_not_call").eq("id", params.customer).not("phone_e164", "is", null).is("deleted_at", null).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     ok(supabase.from("customer_lists").select("id,name,dialing_mode,priority,status").eq("status", "active").order("priority", { ascending: false })),
-    ok(supabase.from("activities").select("id,customer_id,list_id,callback_scope,assigned_user_id,due_at,title,customers(display_name,phone_e164)").eq("type", "callback").eq("status", "open").or(`callback_scope.eq.global,assigned_user_id.eq.${context.userId}`).lte("due_at", now).order("due_at").limit(20)),
+    ok(supabase.from("activities").select("id,customer_id,list_id,callback_scope,assigned_user_id,due_at,title,customers(display_name,phone_e164)").eq("type", "callback").or(`status.eq.open,and(status.eq.in_progress,claim_expires_at.lt.${now})`).or(`callback_scope.eq.global,assigned_user_id.eq.${context.userId}`).lte("due_at", now).order("due_at").limit(20)),
     ok(supabase.from("phone_numbers").select("id,number_e164").eq("status","active").eq("supports_voice",true).order("number_e164")),
   ]);
   return <>

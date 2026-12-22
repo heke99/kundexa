@@ -71,6 +71,7 @@ test("en webhook levereras signerad, och skickas igen när mottagaren var nere",
   await form.getByLabel("customer.created").check();
   await form.getByRole("button", { name: "Skapa endpoint" }).click();
   const secret = await page.locator(".notice code", { hasText: "whsec_" }).innerText();
+  expect(page.url(), "hemligheten får inte stå i adressen").toMatch(/\/app\/webhooks$/);
 
   await nextProviderAnswer({ host, status: 503, body: { nere: true } });
   const [customer] = await insertCustomers(world.b.id, 1);

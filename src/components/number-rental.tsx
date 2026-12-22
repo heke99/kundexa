@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { rentPhoneNumberForTenant } from "@/app/actions/platform";
+import { OneTimeSecretNotice } from "@/components/one-time-secret-form";
 
 type AvailableNumber = {
   phoneNumber: string;
@@ -36,6 +37,7 @@ export function NumberRental({ tenants }: { tenants: { id: string; name: string 
   // en månadskostnad som hamnar på fel företag är inte en felklickning man
   // upptäcker -- den upptäcks på fakturan.
   const [tenantId, setTenantId] = useState(tenants[0]?.id ?? "");
+  const [rented, rent] = useActionState(rentPhoneNumberForTenant, null);
 
   async function search() {
     setSearching(true);
@@ -69,6 +71,7 @@ export function NumberRental({ tenants }: { tenants: { id: string; name: string 
   }
 
   return <div className="form-stack">
+    <OneTimeSecretNotice label="Numret är hyrt. Spara numrets callback-token nu:" value={rented} />
     <p className="muted">
       Numret måste origineras i Sverige för att svenska mottagare ska se det. Ett svenskt
       nummer som origineras utomlands blockeras av operatörerna.
@@ -135,7 +138,7 @@ export function NumberRental({ tenants }: { tenants: { id: string; name: string 
           : confirming === number.phoneNumber
           // Två steg, därför att det andra kostar pengar varje månad tills
           // någon säger upp numret hos leverantören.
-          ? <form action={rentPhoneNumberForTenant} className="toolbar-left">
+          ? <form action={rent} className="toolbar-left">
             <input type="hidden" name="phone_number" value={number.phoneNumber} />
             <input type="hidden" name="tenant_id" value={tenantId} />
             <button className="button button-primary button-sm">Ja, hyr {number.phoneNumber}</button>

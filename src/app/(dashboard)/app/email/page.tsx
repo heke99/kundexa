@@ -43,6 +43,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
           <CustomerSearchSelect name="customer_id" channel="email" defaultValue={params.customer ?? ""} initialCustomer={initialCustomer} required />
           <Field label="Ämne" name="subject" required />
           <TextareaField label="Meddelande" name="body" required />
+          <p className="muted">En länk där kunden kan tacka nej till fler utskick läggs till sist i mejlet.</p>
           <button className="button button-primary"><Send size={16} /> Lägg i sändkö</button>
         </form>
       </CardContent></Card> : <Card><CardHeader><h2>Nytt e-postmeddelande</h2></CardHeader><CardContent><p className="muted">Din roll kan läsa utskick men inte skicka. Be en teamledare eller administratör att skicka meddelandet.</p></CardContent></Card>}

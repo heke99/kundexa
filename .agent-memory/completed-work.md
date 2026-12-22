@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-22 Steg 3: de nio kända felen är rättade
+
+Steg 3: alla nio kända fel, valbara säljdagar, avregistrering från reklammejl, hemligheter ur adressen och stängda hjälpfunktioner.
+
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
 Steg 2 är i produktion: databas, webb och Edge-funktioner. Autentiseringsappen är borttagen och plattformssidorna har en egen layout.

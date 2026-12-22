@@ -2,8 +2,8 @@
 import { createCustomer, visible, type Customer } from "../support/forms";
 import { callRow, Phone, providerEnded, providerIncoming, tryToCall } from "../support/phone";
 import { asUser, db, must, randomPhone, sinchEvent } from "../support/services";
-import { knownIssue } from "../support/known-issues";
 import { expect, test, type Page } from "../support/test";
+import { signedInSeller } from "../support/sellers";
 import { world } from "../support/world";
 
 // Varje test har sin egen säljare och kan därför köras samtidigt med de andra.
@@ -154,7 +154,6 @@ test("en personlig återkomst bokas i efterarbetet och bockas av i kön", async 
 });
 
 test("kundkortets återkomst till hela teamet kan tas av en kollega", async ({ as, seller: { page } }) => {
-  knownIssue("KF-09");
   const { customer } = await openCustomer(page);
   await page.getByText("Boka återkomst").click();
   await page.getByLabel("Tidpunkt").fill(inOneHour());
@@ -165,7 +164,10 @@ test("kundkortets återkomst till hela teamet kan tas av en kollega", async ({ a
   await colleague.goto("/app/callbacks");
   await expect(colleague.getByRole("heading", { name: "Återkomster" })).toBeVisible();
   const row = colleague.getByRole("row", { name: customer.name });
-  await expect(row).toBeVisible({ timeout: 3_000 });
+  await expect(row).toContainText(customer.phone);
+  await expect(row.getByRole("button", { name: "Ta återkomst" }), "tiden är inte inne").toBeDisabled();
+  await db.from("activities").update({ due_at: new Date(Date.now() - 60_000).toISOString() }).eq("customer_id", customer.id).eq("type", "callback").throwOnError();
+  await colleague.reload();
   await row.getByRole("button", { name: "Ta återkomst" }).click();
   await expect.poll(async () => (await must(db.from("activities").select("claimed_by").eq("customer_id", customer.id).eq("type", "callback").single())).claimed_by).toBe(world.a.people.sales2!.userId);
 });
@@ -192,14 +194,26 @@ test("administratören kan skjuta upp och omfördela en återkomst", async ({ as
   await expect.poll(async () => (await activity()).assigned_user_id).toBe(world.a.people.sales2!.userId);
 });
 
-test("den som får en omfördelad återkomst ser kunden och kan ringa", async ({ as, seller: { page } }) => {
-  knownIssue("KF-11");
+test("den som får en omfördelad återkomst ser kunden och kan ringa", async ({ browser, seller: { page } }) => {
   const { customer } = await openCustomer(page);
-  await db.from("activities").insert({ tenant_id: world.a.id, customer_id: customer.id, type: "callback", status: "open", title: "Återkomst", due_at: new Date(Date.now() + 3_600_000).toISOString(), callback_scope: "personal", assigned_user_id: world.a.people.sales2!.userId }).throwOnError();
-  const colleague = await as("a", "sales2");
+  const holder = await signedInSeller(browser, "a");
+  await db.from("activities").insert({ tenant_id: world.a.id, customer_id: customer.id, type: "callback", status: "open", title: "Återkomst", due_at: new Date(Date.now() + 3_600_000).toISOString(), callback_scope: "personal", assigned_user_id: holder.person.userId }).throwOnError();
+  const colleague = holder.page;
+  const phone = await Phone.on(colleague);
   await colleague.goto("/app/callbacks");
-  await expect(colleague.getByRole("heading", { name: "Återkomster" })).toBeVisible();
-  await expect(colleague.getByRole("row", { name: customer.name })).toBeVisible({ timeout: 3_000 });
+  await colleague.getByRole("row", { name: customer.name }).getByRole("link", { name: "Ring", exact: true }).click();
+  await phone.ready();
+  const call = await dial(colleague, phone);
+  expect(call.to).toBe(customer.phone);
+  await phone.answer(call);
+  await phone.end("HungUp");
+  await providerEnded(call.id, "ANSWERED");
+  await saveOutcome(colleague, "Inte intresserad");
+  const activity = await must(db.from("activities").select("status").eq("customer_id", customer.id).eq("type", "callback").single());
+  expect(activity.status).toBe("completed");
+  // Klart: kunden hör fortfarande till sin säljare och syns inte längre för kollegan.
+  expect(await visible(await asUser(holder.person), "customers", customer.id)).toBe(false);
+  await holder.page.context().close();
 });
 
 test("Ring inte igen och NIX spärrar kunden och servern vägrar nästa samtal", async ({ seller: { page } }) => {

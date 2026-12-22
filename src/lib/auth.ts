@@ -90,11 +90,11 @@ export const getAppContext = cache(async (): Promise<AppContext> => {
   const tenant = oneTenant(membership.tenants as TenantRecord | TenantRecord[] | null);
   if (!tenant?.status || !["trial", "active"].includes(tenant.status)) {
     if (platformRole) redirect("/app/platform");
-    redirect("/login?error=Tenantkontot är pausat eller avslutat");
+    // Not the login page: it sends whoever is signed in straight back here.
+    redirect("/onboarding");
   }
   if (tenant.onboarding_status && tenant.onboarding_status !== "active") {
-    if (membership.role === "owner") redirect("/onboarding");
-    redirect("/login?error=Organisationens onboarding är inte slutförd");
+    redirect("/onboarding");
   }
 
   const { data: teamRows, error: teamError } = await supabase

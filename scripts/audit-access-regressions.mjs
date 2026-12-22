@@ -98,7 +98,8 @@ insert into public.tenants(id,slug,name,legal_name) values('${T}','audit-fix','A
 insert into public.tenant_memberships(tenant_id,user_id,role,status,joined_at) values('${T}','${A}','backoffice','active',now()),('${T}','${B}','owner','active',now()),('${T}','${V}','viewer','active',now());
 update public.profiles set active_tenant_id='${T}' where id in ('${A}','${B}','${V}');grant usage on schema public,auth to authenticated;`);
 const personal=(await db.query(`insert into public.activities(tenant_id,type,title,status,callback_scope,assigned_user_id,created_by,due_at) values($1,'callback','Audit','open','personal',$2,$2,now()-interval '1 hour') returning id`,[T,B])).rows[0].id;
-const global=(await db.query(`insert into public.activities(tenant_id,type,title,status,callback_scope,created_by,due_at) values($1,'callback','Audit','open','global',$2,now()-interval '1 hour') returning id`,[T,B])).rows[0].id;
+const callbackTeam=(await db.query(`insert into public.teams(tenant_id,name) values($1,'Callback team') returning id`,[T])).rows[0].id;
+const global=(await db.query(`insert into public.activities(tenant_id,type,title,status,callback_scope,created_by,due_at,assigned_team_id) values($1,'callback','Audit','open','global',$2,now()-interval '1 hour',$3) returning id`,[T,B,callbackTeam])).rows[0].id;
 await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${A}',false);select set_config('request.jwt.claim.role','authenticated',false);`);
 async function denied(sql,args){let failed=false;try{await db.query(sql,args);}catch{failed=true;}if(!failed)throw Error('Expected permission denial');}
 await denied("select public.snooze_customer_callback($1,now()+interval '1 day')",[personal]);
@@ -774,6 +775,12 @@ console.log('PASS: complaint search by customer/national phone/seller/time, stab
   const hidden={other:await customer('Vis other'),otherTeam:await customer('Vis paused team',{team:pausedTeam}),ended:await customer('Vis paused list'),foreign:await customer('Vis foreign',{},isolatedTenant)};
   const list=async(status,member)=>{const id=(await owner("insert into public.customer_lists(tenant_id,name,status) values($1,$2,$3) returning id",[T,`Visibility ${status}`,status]))[0].id;await owner('insert into public.customer_list_members(tenant_id,list_id,customer_id) values($1,$2,$3)',[T,id,member]);await owner("insert into public.customer_list_seller_assignments(tenant_id,list_id,user_id,status) values($1,$2,$3,'active')",[T,id,seller]);};
   await list('active',visible.list);await list('paused',hidden.ended);
+  // Whoever holds an open callback sees its customer until it is done.
+  const callback=(customerId,columns={})=>owner(`insert into public.activities(tenant_id,customer_id,type,status,title,due_at,callback_scope,assigned_user_id,assigned_team_id,created_by) values($1,$2,'callback',$3,'Visibility',now(),$4,$5,$6,$7)`,[T,customerId,columns.status??'open',columns.scope??'personal',columns.user??null,columns.team??null,B]);
+  visible.callback=await customer('Vis callback');visible.teamCallback=await customer('Vis team callback');
+  hidden.done=await customer('Vis done callback');hidden.otherCallback=await customer('Vis other callback');hidden.otherTeamCallback=await customer('Vis other team callback');
+  await callback(visible.callback,{user:seller});await callback(visible.teamCallback,{scope:'global',team:sellerTeam});
+  await callback(hidden.done,{user:seller,status:'completed'});await callback(hidden.otherCallback,{user:paused});await callback(hidden.otherTeamCallback,{scope:'global',team:pausedTeam});
   const ids=rows=>rows.map(row=>row.id).sort().join();
   await owner('grant select,insert on public.customers to authenticated');
   for(const user of [seller,paused,A,V,B,B2]){
@@ -782,12 +789,108 @@ console.log('PASS: complaint search by customer/national phone/seller/time, stab
     await as(user);const actual=(await db.query('select id from public.customers')).rows;
     if(ids(actual)!==ids(expected))throw Error(`Customer policy differs from the canonical rule for ${user}: ${actual.length} vs ${expected.length}`);
     if(user===seller&&(Object.values(visible).some(id=>!actual.some(row=>row.id===id))||Object.values(hidden).some(id=>actual.some(row=>row.id===id))))throw Error('Seller sees the wrong customers');
-    if(user===paused&&actual.length)throw Error('Paused seller sees customers');
+    if(user===paused&&ids(actual)!==hidden.otherCallback)throw Error('Paused seller sees more than the callback they hold');
   }
   await as(seller);await db.query("insert into public.customers(tenant_id,customer_type,display_name,assigned_user_id,created_by) values($1,'company','Vis new',$2,$2) returning id",[T,seller]);
   await rejectedAs('select private.tenant_context_before_mfa()',[],'permission denied');
   await db.exec('reset role;');
   console.log('PASS: customer policy equals the canonical rule for seller, paused seller, team lead, viewer, owner and another tenant.');
+}
+
+{
+  // Callbacks, switches, unsubscribe and helpers from 20261222080000.
+  const id=n=>`40000000-0000-4000-8000-00000000${n}`;
+  const T1=id('0a01'),T2=id('0a02'),ownerId=id('0a03'),seller=id('0a04'),colleague=id('0a05'),outside=id('0a06'),foreign=id('0a07');
+  const main=id('0b01'),north=id('0b02'),foreignTeam=id('0b03');
+  await db.exec(`reset role;select set_config('request.jwt.claim.sub','',false);begin;
+    insert into auth.users(id,email) values('${ownerId}','cb-owner@example.test'),('${seller}','cb-seller@example.test'),('${colleague}','cb-colleague@example.test'),('${outside}','cb-outside@example.test'),('${foreign}','cb-foreign@example.test');
+    insert into public.tenants(id,slug,name,legal_name) values('${T1}','cb-one','One','One AB'),('${T2}','cb-two','Two','Two AB');
+    insert into public.teams(id,tenant_id,name,is_default) values('${main}','${T1}','Huvudteam',true),('${north}','${T1}','Nord',false),('${foreignTeam}','${T2}','Huvudteam',true);
+    insert into public.tenant_memberships(tenant_id,user_id,role,status,joined_at,primary_team_id) values
+      ('${T1}','${ownerId}','owner','active',now(),null),('${T1}','${seller}','sales','active',now(),'${north}'),('${T1}','${colleague}','sales','active',now(),'${north}'),
+      ('${T1}','${outside}','sales','active',now(),'${main}'),('${T2}','${foreign}','owner','active',now(),null);
+    insert into public.team_members(tenant_id,team_id,user_id,role,is_primary) values('${T1}','${north}','${seller}','member',true),('${T1}','${north}','${colleague}','member',true),('${T1}','${main}','${outside}','member',true);
+    update public.profiles set active_tenant_id='${T1}' where id in ('${ownerId}','${seller}','${colleague}','${outside}');update public.profiles set active_tenant_id='${T2}' where id='${foreign}';
+    commit;grant select,insert,update on public.activities to authenticated;`);
+  const row=async(sql,args=[])=>{await db.exec('reset role;');return (await db.query(sql,args)).rows[0];};
+  const act=async(user,sql,args=[])=>{await db.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','${user}',false);select set_config('request.jwt.claim.role','authenticated',false);`);return (await db.query(sql,args)).rows;};
+  const refused=async(user,sql,args,code)=>{let message='';try{await act(user,sql,args);}catch(error){message=String(error?.message??error);}if(!message.includes(code))throw Error(`Expected ${code}, got ${message||'success'}`);};
+  const sees=async(user,customer)=>(await act(user,'select id from public.customers where id=$1',[customer])).length===1;
+  const expect=(condition,message)=>{if(!condition)throw Error(message);};
+  const customer=(await row("insert into public.customers(tenant_id,customer_type,display_name,email,phone_e164,assigned_user_id,created_by) values($1,'company','Callback customer','kund@example.test','+46701112233',$2,$2) returning id",[T1,seller])).id;
+  const book=async(user,scope)=>(await act(user,"select public.schedule_customer_callback($1,null,$2,now()+interval '1 hour','Ring','') as id",[customer,scope]))[0].id;
+
+  const shared=await book(seller,'global');
+  expect((await row('select assigned_team_id from public.activities where id=$1',[shared])).assigned_team_id===north,"The seller's own team did not get the callback");
+  expect(await sees(colleague,customer)&&!(await sees(outside,customer))&&!(await sees(foreign,customer)),'Wrong people see the customer of a team callback');
+  await refused(colleague,'select public.claim_customer_callback($1)',[shared],'callback_not_due');
+  await row("update public.activities set due_at=now()-interval '1 minute' where id=$1",[shared]);
+  await refused(outside,'select public.claim_customer_callback($1)',[shared],'callback_team_permission_required');
+  await refused(foreign,'select public.claim_customer_callback($1)',[shared],'callback_not_found');
+  await act(colleague,'select public.claim_customer_callback($1)',[shared]);
+  await act(colleague,'select public.complete_customer_callback($1,$2)',[shared,'Klar']);
+  expect(!(await sees(colleague,customer)),'The customer stayed visible after the callback was done');
+
+  expect((await row('select assigned_team_id from public.activities where id=$1',[await book(ownerId,'global')])).assigned_team_id===main,'An owner without a team did not reach the default team');
+  await row("update public.activities set status='cancelled' where customer_id=$1",[customer]);
+
+  const personal=await book(seller,'personal');
+  await act(ownerId,'select public.reassign_customer_callback($1,$2)',[personal,outside]);
+  expect(await sees(outside,customer)&&!(await sees(colleague,customer)),'The new holder does not see the customer');
+  expect((await row('select assigned_user_id from public.customers where id=$1',[customer])).assigned_user_id===seller,'The customer changed seller');
+  await refused(ownerId,'select public.reassign_customer_callback($1,$2)',[personal,foreign],'callback_assignee_not_active');
+
+  // Nobody may point a callback at a customer to get to see it.
+  const secret=(await row("insert into public.customers(tenant_id,customer_type,display_name) values($1,'company','Not theirs') returning id",[T1])).id;
+  await refused(outside,'update public.activities set customer_id=$1 where id=$2',[secret,personal],'callback_requires_function');
+  await refused(outside,"insert into public.activities(tenant_id,type,title,callback_scope,assigned_user_id,created_by) values($1,'callback','x','personal',$2,$2)",[T1,outside],'callback_requires_function');
+  await act(outside,"insert into public.activities(tenant_id,type,title,assigned_user_id,created_by) values($1,'task','Egen uppgift',$2,$2)",[T1,outside]);
+  await refused(outside,"update public.activities set type='callback',customer_id=$1 where created_by=$2 and type='task'",[secret,outside],'callback_requires_function');
+  await act(outside,'select public.complete_customer_callback($1,null)',[personal]);
+  await refused(outside,"update public.activities set status='open' where id=$1",[personal],'callback_requires_function');
+  expect(!(await sees(outside,secret))&&!(await sees(outside,customer)),'A finished callback still shows the customer');
+
+  // A callback from a list may only go to someone who works the list.
+  const list=(await row("insert into public.customer_lists(tenant_id,name,status,team_id) values($1,'Nordlistan','active',$2) returning id",[T1,north])).id;
+  const fromList=(await row("insert into public.activities(tenant_id,customer_id,type,status,title,due_at,callback_scope,assigned_user_id,list_id) values($1,$2,'callback','open','Lista',now(),'personal',$3,$4) returning id",[T1,customer,seller,list])).id;
+  await refused(ownerId,'select public.reassign_customer_callback($1,$2)',[fromList,outside],'callback_assignee_not_on_list');
+  await act(ownerId,'select public.reassign_customer_callback($1,$2)',[fromList,colleague]);
+  expect(!(await sees(outside,customer)),'A list callback opened the customer outside the list');
+  console.log('PASS: team callbacks reach the team, the holder sees the customer until it is done, and callbacks change only through their functions.');
+
+  for(const key of ['web_acceptance','sms_acceptance'])await act(ownerId,"select public.set_tenant_feature($1,true,'{}')",[key]);
+  await refused(ownerId,"select public.set_tenant_feature('crm',false,'{}')",[],'unknown_feature_key');
+  await refused(seller,"select public.set_tenant_feature('web_acceptance',false,'{}')",[],'admin_required');
+  expect((await row("select count(*)::int as n from public.tenant_features where tenant_id=$1 and feature_key='sms_acceptance' and enabled",[T2])).n===0,"One company's switch changed another company");
+
+  // Sales calls follow the days the company has chosen.
+  await row("insert into public.tenant_features(tenant_id,feature_key,enabled) values($1,'outbound_calls',true),($1,'outbound_email',true),($1,'contract_delivery_email',true) on conflict(tenant_id,feature_key) do update set enabled=true",[T1]);
+  const policy=async(channel,purpose='direct_marketing')=>(await row('select public.evaluate_contact_policy_for_tenant($1,$2,$3,$4) as r',[T1,customer,channel,purpose])).r;
+  const days=async(expression)=>row(`insert into public.tenant_settings(tenant_id,compliance) values($1,jsonb_build_object('call_start_local','00:00','call_end_local','24:00','allowed_call_isodow',(select jsonb_agg(d) from generate_series(1,7) d where ${expression}))) on conflict(tenant_id) do update set compliance=excluded.compliance`,[T1]);
+  const today="extract(isodow from now() at time zone 'Europe/Stockholm')";
+  await days(`d<>${today}`);expect((await policy('call')).reason==='outside_contact_hours','A day that is switched off still allows sales calls');
+  await days(`d=${today}`);expect((await policy('call')).allowed===true,'A day that is switched on does not allow sales calls');
+
+  // Unsubscribing stops advertising from that company only, and only advertising.
+  const twin=(await row("insert into public.customers(tenant_id,customer_type,display_name,email) values($1,'company','Same address','kund@example.test') returning id",[T2])).id;
+  const mail=async(purpose)=>(await row("insert into public.email_messages(tenant_id,customer_id,direction,from_address,to_addresses,subject,body_text,status,purpose) values($1,$2,'outbound','x@example.test','{kund@example.test}','Hej','Hej','sent',$3) returning id",[T1,customer,purpose])).id;
+  const advert=await mail('direct_marketing');
+  await refused(ownerId,'select public.unsubscribe_marketing_email($1)',[advert],'permission denied');
+  expect((await policy('email')).allowed===true,'E-mail was blocked before the customer unsubscribed');
+  expect((await row('select public.unsubscribe_marketing_email($1) as r',[await mail('customer_service')])).r===null,'An ordinary answer could be used to unsubscribe');
+  expect((await row('select public.unsubscribe_marketing_email($1) as r',[advert])).r==='One AB','The sender is not named');
+  await row('select public.unsubscribe_marketing_email($1) as r',[advert]);
+  expect((await row('select count(*)::int as n from public.contact_permissions where customer_id=$1',[customer])).n===2,'A second click added new rows');
+  expect((await policy('email')).reason==='contact_permission_objected'&&(await policy('email','automation_marketing')).reason==='contact_permission_objected','Advertising still goes out');
+  expect((await policy('email','contract_delivery')).allowed===true&&(await policy('call')).allowed===true,'Unsubscribing stopped more than advertising');
+  expect((await row('select count(*)::int as n from public.contact_permissions where customer_id=$1',[twin])).n===0,'Another company lost its permission');
+
+  for(const call of ["public.is_contract_call_eligible($1,$2,$2,null)","public.manual_contract_disposition_allowed($1,$2)","public.queue_nix_check_for_customer($1,$2,null,true)","public.ensure_tenant_import_provider($1)","public.sync_tenant_import_to_directory($1,$2,1,$2,'{}')"]){
+    const args=call.includes('$2')?[T1,customer]:[T1];
+    await refused(foreign,`select ${call}`,args,'permission denied');await refused(ownerId,`select ${call}`,args,'permission denied');
+  }
+  await db.exec('reset role;');
+  console.log('PASS: contract switches, chosen sales days, unsubscribe per company, and internal helpers closed to signed-in users.');
 }
 
 await db.close();

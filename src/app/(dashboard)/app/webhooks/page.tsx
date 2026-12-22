@@ -7,11 +7,12 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Field } from "@/components/ui/form-field";
+import { OneTimeSecretForm } from "@/components/one-time-secret-form";
 import { formatDate } from "@/lib/utils";
 
 const events = ["customer.created", "customer.updated", "customer.blocked", "call.answered", "call.completed", "contract.created", "contract.sent", "contract.accepted", "contract.signed", "contract.declined", "contract.expired"];
 
-export default async function WebhooksPage({ searchParams }: { searchParams: Promise<{ error?: string; secret?: string }> }) {
+export default async function WebhooksPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
   const [{ data: endpoints }, { data: deliveries }] = await Promise.all([
@@ -21,7 +22,6 @@ export default async function WebhooksPage({ searchParams }: { searchParams: Pro
   return <>
     <PageHeader title="Webhooks" description="Signerade utgående events med deduplicering, HTTPS-krav, återförsök och leveranslogg." />
     {params.error ? <p className="form-error">{params.error}</p> : null}
-    {params.secret ? <div className="notice warning"><strong>Spara signeringshemligheten nu:</strong> <code>{params.secret}</code><br />Den visas bara en gång.</div> : null}
     <div className="grid grid-2" style={{ marginTop: 16 }}>
       <Card>
         <CardHeader><h2><Webhook size={17} /> Endpoints</h2><Badge>{endpoints?.length ?? 0}</Badge></CardHeader>
@@ -34,12 +34,12 @@ export default async function WebhooksPage({ searchParams }: { searchParams: Pro
       <Card>
         <CardHeader><h2>Ny endpoint</h2></CardHeader>
         <CardContent>
-          <form action={createWebhookEndpoint} className="form-stack">
+          <OneTimeSecretForm action={createWebhookEndpoint} label="Spara signeringshemligheten nu:">
             <Field label="Namn" name="name" required />
             <Field label="Publik HTTPS-URL" name="url" type="url" placeholder="https://example.com/webhooks/kundexa" required />
             <div className="field"><span>Events</span>{events.map((event) => <label key={event}><input type="checkbox" name="events" value={event} /> <code>{event}</code></label>)}</div>
             <button className="button button-primary" type="submit">Skapa endpoint</button>
-          </form>
+          </OneTimeSecretForm>
         </CardContent>
       </Card>
       <Card>

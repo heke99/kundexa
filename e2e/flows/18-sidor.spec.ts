@@ -1,6 +1,5 @@
 // Varje sida för varje roll: den som ska in kommer in utan fel, den andra nekas.
 import { canAccessRoute, routeAccessMap } from "../../src/lib/permissions";
-import { knownIssue } from "../support/known-issues";
 import { expect, test } from "../support/test";
 import { roles } from "../support/world";
 
@@ -40,9 +39,11 @@ for (const role of roles.filter((name) => name !== "sales2")) {
 }
 
 test("den som nekas en sida får veta varför", async ({ as }) => {
-  knownIssue("KF-18");
-  const page = await as("a", "viewer");
-  await page.goto("/app/webhooks");
-  await expect(page).toHaveURL(/\/app\?error=/);
-  await expect(page.getByText("Du saknar behörighet till den arbetsytan")).toBeVisible({ timeout: 3_000 });
+  // Säljarens startsida är Ringa, de andras är översikten.
+  for (const role of ["viewer", "sales"] as const) {
+    const page = await as("a", role);
+    await page.goto("/app/webhooks");
+    await expect(page).toHaveURL(/\?error=/);
+    await expect(page.getByText("Din roll har inte tillgång till den sidan")).toBeVisible();
+  }
 });

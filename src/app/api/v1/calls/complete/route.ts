@@ -1,3 +1,4 @@
+import { callbackErrorText } from "@/lib/domain/callback-errors";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAppContext } from "@/lib/auth";
@@ -20,6 +21,7 @@ const afterCallFailures: Array<[string, string]> = [
   ["manual_call_not_found", "Samtalet finns inte, eller hör till någon annan."],
   ["future_callback_required", "Välj en tidpunkt för återkomsten som ligger framåt i tiden."],
   ["manual_disposition_invalid", "Välj ett giltigt samtalsutfall."],
+  ["callback_team_required", callbackErrorText("callback_team_required")],
 ];
 
 export async function POST(request: Request) {

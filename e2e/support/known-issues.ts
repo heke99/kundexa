@@ -3,17 +3,8 @@
 // "Expected to fail, but passed": ta då bort raden här och anropet i testet.
 import { test } from "@playwright/test";
 
-export const knownIssues = {
-  "KF-05": "Kundsökningen lovar sökning på nummer men söker bara på namn",
-  "KF-06": "På en skärm som är 1280 px bred täcks av/på-knapparna under Administration av rutan bredvid",
-  "KF-07": "Kryssrutan för att radera inspelningar hos telefonitjänsten sparas aldrig",
-  "KF-09": "En återkomst till 'Hela teamet' utanför en ringlista syns inte för teamet",
-  "KF-11": "En omfördelad återkomst visas som Okänd kund utan telefonnummer för den nya säljaren",
-  "KF-17": "När ett företag pausas fastnar användarna i en omdirigeringsslinga i stället för att få en förklaring",
-  "KF-18": "Den som nekas en sida hamnar på startsidan utan att få veta varför",
-  "KF-20": "Dela ut på plattformens listsida är täckt av återkallelseformuläret",
-  "KF-21": "Administration visar på/av-knappar som databasen alltid nekar",
-} as const;
+/** Just nu finns inga kända fel. Lägg till som `"KF-24": "Vad som är fel"`. */
+export const knownIssues: Record<string, string> = {};
 
 export type KnownIssue = keyof typeof knownIssues;
 

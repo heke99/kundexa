@@ -1,12 +1,10 @@
 // Kontroller av företagets inställningar och anslutningar.
-import { knownIssue } from "../support/known-issues";
 import { asUser, db, must, nextProviderAnswer, randomPhone, sentEmail, waitForProviderRequest } from "../support/services";
 import { expect, test } from "../support/test";
 import { card, expectError, expectMessage } from "../support/ui";
 import { world } from "../support/world";
 
 test("av/på-knapparna under Administration går att klicka på en bärbar dator", async ({ as }) => {
-  knownIssue("KF-06");
   const page = await as("b");
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/app/admin");
@@ -21,7 +19,6 @@ test("av/på-knapparna under Administration går att klicka på en bärbar dator
 });
 
 test("varje av/på-knapp under Administration går att använda", async ({ as }) => {
-  knownIssue("KF-21");
   const page = await as("b");
   await page.goto("/app/admin");
   const shown = await card(page, "Funktionsspärrar").locator('input[name="feature_key"]').evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
@@ -62,7 +59,6 @@ test("testsamtalet läggs från företagets nummer", async ({ as }) => {
 });
 
 test("valet att radera inspelningar hos leverantören sparas", async ({ as }) => {
-  knownIssue("KF-07");
   const page = await as("b");
   await page.goto("/app/integrations");
   const policy = card(page, "Telefonipolicy");
@@ -70,12 +66,12 @@ test("valet att radera inspelningar hos leverantören sparas", async ({ as }) =>
   await policy.getByRole("button", { name: "Spara telefonipolicy" }).click();
   await expectMessage(page, "Telefonipolicyn är sparad");
   await page.goto("/app/integrations");
-  await expect(policy.getByLabel("Radera även hos telefonitjänsten")).toBeChecked({ timeout: 3_000 });
+  await expect(policy.getByLabel("Radera även hos telefonitjänsten")).toBeChecked();
 });
 
 test("säljaren kommer inte åt företagets inställningar", async ({ as }) => {
   const page = await as("a", "sales");
-  const buttons = { "/app/integrations": "Spara telefonipolicy", "/app/admin": "Lägg till juridiskt bolag", "/app/compliance": "Spara screeningpolicy", "/app/platform": "Skapa tenant och ägare" };
+  const buttons = { "/app/integrations": "Spara telefonipolicy", "/app/admin": "Lägg till juridiskt bolag", "/app/compliance": "Spara regler", "/app/platform": "Skapa tenant och ägare" };
   for (const [path, button] of Object.entries(buttons)) {
     await page.goto(path);
     await expect(page.locator("body")).not.toBeEmpty();

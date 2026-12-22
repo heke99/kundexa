@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-22 Steg 3: de nio kända felen är rättade
+
+Användaren bad om steg efter steg utan frågor. Steg 3 byggdes med en migration, sidrättningar och nya prov, bland annat med två företag.
+
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
 Användaren svarade "Kör klart steg 2" och skrev sedan att det inte ska finnas någon autentiseringsapp. Den sista migrationen kördes, Edge-funktionerna byttes med `workflow_dispatch`, kravet på kod togs bort och en vit sida som då blev synlig rättades före releasen.

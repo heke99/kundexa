@@ -1,5 +1,14 @@
 # Verification matrix
 
+## 2026-12-22 Steg 3: de nio kända felen är rättade
+
+| Kontroll | Resultat |
+|---|---|
+| `scripts/audit-access-regressions.mjs`, med två företag | PASS |
+| Hela e2e-sviten mot lokal databas | 180 PASS, inga kända fel kvar |
+| `npm test`, `tsc`, `typecheck:edge`, bygge, `verify.mjs`, `verify-sql.mjs` | PASS |
+| Riktigt samtal, SMS, mejl och underskrift | NOT RUN: kräver svenskt nummer och operatör |
+
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
 | Kontroll | Resultat |

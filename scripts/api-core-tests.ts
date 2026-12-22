@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { can } from "../src/lib/permissions";
+import { customerSearchFilter } from "../src/lib/customers/search-filter";
 import { buildIlikeOrFilter, sanitizeFilterTerm } from "../src/lib/postgrest-filter";
 import { expectedWebhookUrl } from "../src/lib/env";
 import { isoToZonedDateOnly, isoToZonedLocalDateTime, zonedLocalDateTimeToIso } from "../src/lib/domain/time";
@@ -100,6 +101,20 @@ assert.equal(
   buildIlikeOrFilter(["display_name", "organization_number", "phone_e164"], "Nordic"),
   "display_name.ilike.%Nordic%,organization_number.ilike.%Nordic%,phone_e164.ilike.%Nordic%",
 );
+
+// Reserved characters match any one character, so an address or a name written with them is still found.
+assert.equal(buildIlikeOrFilter(["email"], "anna.berg@x.se"), "email.ilike.%anna_berg@x_se%");
+const brokenOut = buildIlikeOrFilter(["display_name"], "x),assigned_user_id.not.is.null") ?? "";
+assert.equal(brokenOut.split(",").length, 1, "A search term added a condition of its own");
+assert.ok(!/[()]/.test(brokenOut));
+
+// Numbers are stored as +46… and company numbers without a hyphen, whatever the user types.
+for (const term of ["070-123 45 67", "0046701234567", "+46 70 123 45 67"]) {
+  assert.match(customerSearchFilter(term) ?? "", /,phone_e164\.ilike\.%46701234567%,/, term);
+}
+assert.match(customerSearchFilter("556016-0680") ?? "", /organization_number\.ilike\.%5560160680%$/);
+assert.ok(!customerSearchFilter("Nordic 24")?.includes("%46"));
+assert.equal(customerSearchFilter("%%"), null);
 
 // A choice the user made must not have a fallback. `sendContract` used to parse
 // the channel with zod's `.catch("both")`, so a missing or malformed value became

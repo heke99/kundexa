@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12-22 Steg 3: de nio kända felen är rättade
+
+- Åtkomst genom en återkomst gäller bara återkomster utanför ringlistor. En återkomst i en lista följer listan, så att en återkallad lista också stänger kunden.
+- Kunden byter inte säljare när en återkomst omfördelas.
+- En gemensam återkomst kan tas först när tiden är inne. Regeln fanns i databasen; knappen är nu avstängd fram till dess.
+- Avregistrering skrivs som `objected` för reklam i kanalen e-post, inte som en spärr. En spärr hade även stoppat avtal.
+- Länken i mejlet ändrar inget när den öppnas, eftersom e-postfilter öppnar länkar på egen hand.
+- Fem knappar under Administration styrde ingenting och visas inte längre: automations, contracts, crm, inbound_calls, inbound_sms.
+
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
 - Användarens beslut: Kundexa har ingen autentiseringsapp. Kravet är borttaget för alla roller. Föreslå det inte igen på eget initiativ.

@@ -29,6 +29,9 @@ export default async function CompliancePage({ searchParams }: { searchParams: S
   const compliance = (settings.data?.compliance ?? {}) as Record<string, unknown>;
   const screeningMode = typeof compliance.nix_screening_mode === "string" ? compliance.nix_screening_mode : "provider_check";
   const defaultLegalBasis = typeof compliance.default_marketing_legal_basis === "string" ? compliance.default_marketing_legal_basis : "";
+  const salesDays = Array.isArray(compliance.allowed_call_isodow) ? compliance.allowed_call_isodow.map(Number) : [1, 2, 3, 4, 5];
+  // Ett tidsfält kan inte visa 24:00.
+  const salesTime = (key: "call_start_local" | "call_end_local", fallback: string) => typeof compliance[key] === "string" ? compliance[key].slice(0, 5).replace("24:00", "23:59") : fallback;
   const data = blocks.data ?? [];
   return <>
     <PageHeader title="Spärrar och compliance" description="Central kontroll före samtal, SMS, e-post, kampanjtilldelning, automation och export." />
@@ -37,7 +40,7 @@ export default async function CompliancePage({ searchParams }: { searchParams: S
 
     {admin ? <Card>
       <CardHeader>
-        <h2><ShieldCheck size={17} /> Screeningpolicy</h2>
+        <h2><ShieldCheck size={17} /> Regler för försäljning</h2>
         <Badge className={screeningMode === "pre_screened_source" ? "badge-info" : "badge-success"}>
           {screeningMode === "pre_screened_source" ? "Tvättad källa" : "Kontroll i Kundexa"}
         </Badge>
@@ -59,7 +62,18 @@ export default async function CompliancePage({ searchParams }: { searchParams: S
             om ett <em>okontrollerat</em> nummer får ringas. Den rättsliga grunden här gäller kunder som saknar egen
             grund på kortet; ett registrerat samtycke väger alltid tyngre. Krävs för läget &quot;tvättad källa&quot;.
           </p>
-          <div className="span-2"><button className="button" type="submit">Spara screeningpolicy</button></div>
+          <fieldset className="form-stack span-2" style={{ border: 0, padding: 0 }}>
+            <legend>Dagar då försäljningssamtal får ringas</legend>
+            <div className="toolbar-left">{["Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag"].map((label, index) =>
+              <label key={label}><input type="checkbox" name={`sales_day_${index + 1}`} defaultChecked={salesDays.includes(index + 1)} /> {label}</label>)}</div>
+          </fieldset>
+          <label>Försäljning från<input type="time" name="sales_start" required defaultValue={salesTime("call_start_local", "08:00")} /></label>
+          <label>Försäljning till<input type="time" name="sales_end" required defaultValue={salesTime("call_end_local", "21:00")} /></label>
+          <p className="muted span-2">
+            Gäller försäljning, inte samtal till egna kunder. Ringtiderna under Integrationer och på varje ringlista gäller också:
+            ett samtal går bara när alla tre tillåter det. Kontrollera er branschs regler innan ni öppnar helger.
+          </p>
+          <div className="span-2"><button className="button" type="submit">Spara regler</button></div>
         </form>
       </CardContent>
     </Card> : null}

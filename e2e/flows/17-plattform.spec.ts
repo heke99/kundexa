@@ -1,5 +1,4 @@
 // Plattformsägarens vardag: centrala listor och företagens status.
-import { knownIssue } from "../support/known-issues";
 import { asUser, db, must, randomPhone, unique } from "../support/services";
 import { expect, test } from "../support/test";
 import { newCompany, setStatus } from "../support/platform";
@@ -40,12 +39,10 @@ test("en central lista importeras, tilldelas ett företag, delas ut och återkal
   expect(await must((await asUser(world.b.people.owner!)).from("customer_lists").select("id").eq("id", list.id)), "ett annat företag ser den inte").toHaveLength(0);
 
   const allocation = page.locator(".activity-line", { hasText: local });
-  // Med tangentbordet, eftersom rubriken är täckt för musen (KF-20).
-  await allocation.getByText(/^Dela ut/).focus();
-  await page.keyboard.press("Enter");
+  await allocation.getByText(/^Dela ut/).click();
   await allocation.locator(`input[name="team_ids"][value="${world.a.teamId}"]`).check();
   await allocation.getByLabel("Aktiv i ringvyn").check();
-  await allocation.getByRole("button", { name: "Spara utdelning" }).press("Enter");
+  await allocation.getByRole("button", { name: "Spara utdelning" }).click();
   await expect.poll(async () => (await must(db.from("customer_lists").select("status").eq("id", list.id).single())).status).toBe("active");
   const seller = await as("a", "sales");
   await seller.goto("/app/lists");
@@ -59,7 +56,6 @@ test("en central lista importeras, tilldelas ett företag, delas ut och återkal
 });
 
 test("utdelningen av en lista går att öppna med musen", async ({ as }) => {
-  knownIssue("KF-20");
   const page = await as("platform");
   const platformList = await must(db.from("platform_lists").insert({ name: unique("Täckt"), source_provider: "manual", status: "active", created_by: world.platformOwner.userId }).select("id").single());
   const list = await must(db.from("customer_lists").insert({ tenant_id: world.a.id, name: unique("Täckt") }).select("id,name").single());
@@ -76,8 +72,7 @@ test("ett pausat företag når inga kunder och släpps in igen när det aktivera
   await owner.goto("/app/customers");
   await expect(customers).toBeVisible();
   await setStatus(platform, company.name, "suspended");
-  // Webbläsaren kan visa ett eget fel här (KF-17); det som prövas är att inget syns.
-  await owner.goto("/app/customers").catch(() => undefined);
+  await owner.goto("/app/customers");
   await expect(customers).toHaveCount(0);
   await setStatus(platform, company.name, "active");
   await owner.goto("/app/customers");
@@ -85,13 +80,15 @@ test("ett pausat företag når inga kunder och släpps in igen när det aktivera
 });
 
 test("den som arbetar i ett pausat företag får veta varför det är stängt", async ({ as, anonymous }) => {
-  knownIssue("KF-17");
   const platform = await as("platform");
   const owner = await anonymous();
   const company = await newCompany(platform, owner);
   await setStatus(platform, company.name, "suspended");
   await owner.goto("/app/customers");
-  await expect(owner.getByText("Tenantkontot är pausat eller avslutat")).toBeVisible();
+  await expect(owner.getByRole("heading", { name: "Företagets konto är pausat eller avslutat" })).toBeVisible();
+  await expect(owner.getByRole("heading", { name: company.name })).toBeVisible();
+  await owner.getByRole("button", { name: "Logga ut" }).click();
+  await expect(owner).toHaveURL(/\/login/);
 });
 
 test("ett företags ägare kommer inte åt plattformen", async ({ as }) => {

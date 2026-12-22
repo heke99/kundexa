@@ -1,5 +1,13 @@
 # Current state
 
+## 2026-12-22 Steg 3: de nio kända felen är rättade
+
+Användaren skrev "kör steg efter steg utan att fråga mig". Steg 3 är byggt och prövat. Inga kända fel finns kvar i `e2e/support/known-issues.ts`.
+
+- `20261222080000_callbacks_switches_and_unsubscribe.sql`: en återkomst till hela teamet får bokarens team, den som har en öppen återkomst ser kunden tills den är klar, återkomster ändras bara genom sina funktioner, `web_acceptance` och `sms_acceptance` går att slå av och på, `unsubscribe_marketing_email`, och fem interna hjälpfunktioner går inte längre att anropa för inloggade.
+- Webb: kundsökning på namn, nummer, organisationsnummer och e-post; valbara säljdagar och tider under Spärrar och compliance; egen sida för pausat företag; nekad sida förklaras; engångshemligheter visas i svaret på formuläret i stället för i adressen; `/avregistrera/[id]` och `/api/public/unsubscribe/[id]`.
+- `process-outbox` lägger en avregistreringslänk och `List-Unsubscribe` i reklammejl. Avtal och svar till kunden får ingen länk.
+
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
 Användaren skrev "Kör klart steg 2" och "vi ska inte ha någon authentiserings app". Båda är införda i produktionen. `main` är `bcf9df7` eller en senare commit med bara minnesfiler.

@@ -17,9 +17,9 @@ type DashboardOverview = {
   openActivities: number; openDeals: number; wonDealValue: number;
 };
 
-export default async function DashboardPage() {
-  const [supabase, context] = await Promise.all([createClient(), getAppContext()]);
-  if (context.role === "sales") redirect("/app/dialer");
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const [supabase, context, params] = await Promise.all([createClient(), getAppContext(), searchParams]);
+  if (context.role === "sales") redirect(params.error ? `/app/dialer?error=${encodeURIComponent(params.error)}` : "/app/dialer");
   const dashboardCopy: Record<string, { title: string; description: string; customerLabel: string }> = {
     sales: { title: "Min dashboard", description: "Dina kunder, samtal, aktiviteter och avtal inom ditt aktuella access-scope.", customerLabel: "Mina kunder och prospekt" },
     team_lead: { title: "Teamdashboard", description: "Resultat och arbetsläge för de team du faktiskt leder.", customerLabel: "Teamets kunder och prospekt" },
@@ -43,6 +43,7 @@ export default async function DashboardPage() {
   if (recentContracts.error) throw new Error("Senaste avtal kunde inte hämtas");
   return <>
     <PageHeader title={copy.title} description={copy.description} />
+    {params.error ? <p className="form-error">{params.error}</p> : null}
     <div className="grid grid-4">
       <StatCard icon={Users} label={copy.customerLabel} value={overview.customers} detail="Aktiva poster" />
       <StatCard icon={PhoneCall} label="Samtal idag" value={overview.callsToday} detail="In- och utgående" />

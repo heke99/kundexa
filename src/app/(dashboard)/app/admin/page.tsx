@@ -15,6 +15,8 @@ const featureLabels: Record<string, string> = {
   outbound_email: "Utgående e-post",
   contract_delivery_sms: "Avtalsutskick via SMS",
   contract_delivery_email: "Avtalsutskick via e-post",
+  web_acceptance: "Kunden godkänner avtal via länken",
+  sms_acceptance: "Kunden godkänner avtal genom att svara på SMS",
   call_recording: "Samtalsinspelning",
   data_enrichment: "Databerikning",
   mass_campaigns: "Masskampanjer",
@@ -29,6 +31,7 @@ const featureLabels: Record<string, string> = {
 const featurePrerequisites: Record<string, string> = {
   contract_delivery_email: "outbound_email",
   contract_delivery_sms: "outbound_sms",
+  sms_acceptance: "contract_delivery_sms",
 };
 
 function blockedPrerequisite(
@@ -83,6 +86,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     ok(supabase.from("tenant_legal_entities").select("*").eq("active", true).order("is_default", { ascending: false }).order("legal_name")),
   ]);
 
+  // Raderna i databasen är fler än knapparna: de andra styr ingenting och går inte att ändra.
+  const switches = (features ?? []).filter((feature) => feature.feature_key in featureLabels);
+
   return <ModuleOverview title="Administration" description="Juridiska avsändare, funktionsspärrar, compliance, retention och användningsgränser." icon={Settings} features={["Feature policies per tenant och team", "Juridiska avsändarbolag", "Ringdagar och tillåtna tider", "Kostnadstak per kanal", "Branding och avtalsidentitet"]}>
     {/* Säkerhetslogg och användning står inte i menyn längre; de nås härifrån. */}
     <Card><CardHeader><h2>Loggar och användning</h2></CardHeader><CardContent><div className="toolbar-left"><Link className="button button-secondary button-sm" href="/app/security">Säkerhetshändelser</Link><Link className="button button-secondary button-sm" href="/app/billing">Användning och fakturering</Link></div></CardContent></Card>
@@ -90,15 +96,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     {params.message ? <div className="notice">{params.message}</div> : null}
     <div className="split-layout">
       <Card>
-        <CardHeader><h2>Funktionsspärrar</h2><Badge>{features?.filter((feature) => feature.enabled).length ?? 0} aktiva</Badge></CardHeader>
+        <CardHeader><h2>Funktionsspärrar</h2><Badge>{switches.filter((feature) => feature.enabled).length} aktiva</Badge></CardHeader>
         <CardContent>
-          {features?.map((feature) => <div className="activity-line" key={feature.feature_key}>
+          {switches.map((feature) => <div className="activity-line" key={feature.feature_key}>
             <span className="activity-dot"><Settings size={14} /></span>
             <div>
-              <strong>{featureLabels[feature.feature_key] ?? feature.feature_key}</strong>
+              <strong>{featureLabels[feature.feature_key]}</strong>
               <p>{feature.enabled ? "Tillåten för tenanten" : "Blockerad i databasen"}</p>
               {blockedPrerequisite(feature, features)
-                ? <p className="form-error">Får ingen effekt: {featureLabels[blockedPrerequisite(feature, features)!]} är avstängd, och utskicket kräver båda.</p>
+                ? <p className="form-error">Får ingen effekt: {featureLabels[blockedPrerequisite(feature, features)!]} är avstängd, och båda krävs.</p>
                 : null}
             </div>
             <form action={toggleTenantFeature}>

@@ -1,5 +1,6 @@
 "use server";
 
+import type { OneTimeSecret } from "@/components/one-time-secret-form";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -88,7 +89,7 @@ export async function updatePlatformMembership(form: FormData) {
  * gissa "den senast besökta" vore att lägga ett nummer och en månadskostnad på
  * fel företag.
  */
-export async function rentPhoneNumberForTenant(form: FormData) {
+export async function rentPhoneNumberForTenant(_previous: OneTimeSecret, form: FormData): Promise<OneTimeSecret> {
   const context = await getPlatformContext();
   if (!isPlatformAdmin(context.platformRole)) redirect("/app/platform?error=Plattformsadmin krävs");
 
@@ -160,7 +161,7 @@ export async function rentPhoneNumberForTenant(form: FormData) {
   if (auditError) fail("Numret hyrdes och sparades, men ändringen kunde inte loggas. Kontrollera revisionsloggen.");
 
   revalidatePath("/app/platform");
-  redirect(`/app/platform?webhookToken=${encodeURIComponent(token)}`);
+  return { secret: token };
 }
 
 /**

@@ -389,12 +389,14 @@ async function processEmail(job: Job) {
   const senderIdentity = `${cleanHeaderName(issuerName)} <${config.address}>`;
   const replyTo = email.reply_to_addresses?.[0] || await companyReplyAddress(job.tenant_id, email.contract_id ?? null);
   const attachments = await resolveEmailAttachments(email as Record<string, unknown>, job.tenant_id);
+  const optOut = marketingOptOut(email, issuerName);
   const preparedPayload = {
       from: senderIdentity,
       to: email.to_addresses,
       cc: email.cc_addresses?.length ? email.cc_addresses : undefined,
       bcc: email.bcc_addresses?.length ? email.bcc_addresses : undefined, reply_to: replyTo || undefined,
-      subject: email.subject, text: email.body_text, html: email.body_html || undefined, attachments: attachments.length ? attachments : undefined,
+      subject: email.subject, text: optOut && email.body_text ? email.body_text + optOut.text : email.body_text, html: email.body_html ? email.body_html + (optOut?.html ?? "") : undefined,
+      headers: optOut?.headers, attachments: attachments.length ? attachments : undefined,
       tags: [{ name: "category", value: String(email.purpose ?? "transactional").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 50) }],
   };
   // A new provider account has a separate idempotency namespace, even when the
@@ -444,6 +446,20 @@ async function processEmail(job: Job) {
   await checked(supabase.from("contract_deliveries").update({ status: "sent", provider_status: "email.sent", sent_at: sentAt })
     .eq("email_message_id", email.id).is("provider_status_at", null));
   await checked(supabase.rpc("repair_outbound_delivery", { p_tenant_id: job.tenant_id, p_message_id: email.id, p_channel: "email" }));
+}
+
+/** Reklam ska gå att tacka nej till, både i texten och med e-postprogrammets egen knapp. */
+function marketingOptOut(email: { id: string; customer_id: string | null; purpose: string | null }, sender: string) {
+  if (!email.customer_id || !["direct_marketing", "automation_marketing"].includes(email.purpose ?? "direct_marketing")) return null;
+  const url = `${requireAppUrl()}/avregistrera/${email.id}`;
+  return {
+    text: `\n\n--\nVill du inte ha fler utskick från ${sender}? Avregistrera dig här: ${url}\n`,
+    html: `<p style="margin-top:32px;color:#69767d;font-size:12px">Vill du inte ha fler utskick från ${escapeHtml(sender)}? <a href="${url}">Avregistrera dig här</a>.</p>`,
+    headers: {
+      "List-Unsubscribe": `<${requireAppUrl()}/api/public/unsubscribe/${email.id}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  };
 }
 
 function escapeHtml(value: string) {

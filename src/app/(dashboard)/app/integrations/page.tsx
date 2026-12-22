@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Field, SelectField } from "@/components/ui/form-field";
+import { OneTimeSecretForm } from "@/components/one-time-secret-form";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
 import { configureInboundNumber, placeTestCall, saveCallerIdDefault, saveTelephonyPolicy } from "@/app/actions/telephony";
@@ -15,7 +16,7 @@ import { describeResendSendingDomain } from "@/lib/email/resend-domains";
 
 type Config = Record<string, unknown>;
 
-export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string; webhookToken?: string; resendWebhook?: string }> }) {
+export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string; resendWebhook?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
   // Avsändarnamnet visas, det skrivs inte in. Samma källa som utskicket
@@ -56,7 +57,6 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
     <PageHeader title="Integrationer" description="Tenantseparerade leverantörsanslutningar för telefoni, SMS, e-post och avtalsleverans." />
     {params.error ? <p className="form-error">{params.error}</p> : null}
     {params.message ? <p className="notice">{params.message}</p> : null}
-    {params.webhookToken ? <div className="notice warning"><strong>Spara numrets callback-token nu:</strong> <code>{params.webhookToken}</code></div> : null}
     {params.resendWebhook ? <div className="notice warning"><strong>Resend-webhookadress:</strong><br /><code style={{ wordBreak: "break-all" }}>{params.resendWebhook}</code><br />Lägg in adressen i Resend och spara webhook signing secret i formuläret. Adressen visas efter skapande eller rotation.</div> : null}
 
     <div className="grid grid-2" style={{ marginTop: 16 }}>
@@ -161,12 +161,12 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
         <p className="muted" style={{ marginBottom: 12 }}>
           För nummer som är köpta någon annanstans. Ett nummer som hyrs här ovanför läggs in automatiskt.
         </p>
-        <form action={addPhoneNumber} className="form-stack">
+        <OneTimeSecretForm action={addPhoneNumber} label="Spara numrets callback-token nu:">
           <Field label="E.164-nummer" name="number_e164" placeholder="+46700000000" required />
           <label><input type="checkbox" name="voice" /> Kan bära samtal</label>
           <label><input type="checkbox" name="sms" /> Kan bära SMS</label>
           <button className="button button-secondary">Registrera nummer</button>
-        </form>
+        </OneTimeSecretForm>
       </CardContent></Card>
     </div>
   </>;

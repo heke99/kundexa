@@ -215,6 +215,7 @@ type FunctionOverrides = {
   search_call_history: {Args:{p_query?:string;p_from?:string;p_to?:string;p_limit?:number;p_offset?:number;p_platform?:boolean};Returns:Json};
   current_user_mfa_required: { Args: Record<string, never>; Returns: boolean };
   revoke_api_key: { Args: { p_key_id: string }; Returns: string };
+  unsubscribe_marketing_email: { Args: { p_message_id: string }; Returns: string | null };
 };
 
 /**

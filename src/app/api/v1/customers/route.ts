@@ -4,7 +4,7 @@ import { authenticateRequest, dataClientForIdentity } from "@/lib/api-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/domain/phone";
 import { normalizeOrganizationNumber } from "@/lib/imports/organization-number";
-import { buildIlikeOrFilter } from "@/lib/postgrest-filter";
+import { customerSearchFilter } from "@/lib/customers/search-filter";
 import { sha256 } from "@/lib/crypto";
 
 const createCustomerSchema = z.object({
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       .is("deleted_at", null)
       .order("updated_at", { ascending: false })
       .limit(limit);
-    const search = q ? buildIlikeOrFilter(["display_name", "organization_number", "phone_e164", "email"], q) : null;
+    const search = q ? customerSearchFilter(q) : null;
     if (search) query = query.or(search);
     const { data, error } = await query;
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });

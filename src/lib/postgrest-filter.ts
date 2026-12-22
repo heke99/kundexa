@@ -23,7 +23,9 @@ export function sanitizeFilterTerm(term: string, maxLength = 120): string {
  * skip the filter rather than send a match-everything pattern.
  */
 export function buildIlikeOrFilter(columns: readonly string[], term: string): string | null {
-  const safe = sanitizeFilterTerm(term);
-  if (!safe) return null;
-  return columns.map((column) => `${column}.ilike.%${safe}%`).join(",");
+  if (!sanitizeFilterTerm(term)) return null;
+  // `_` matches any one character. Removing the reserved characters instead meant
+  // "anna.berg@x.se" was searched as "anna berg@x se" and never found.
+  const pattern = term.trim().replace(/\s+/g, " ").slice(0, 120).replace(POSTGREST_RESERVED, "_");
+  return columns.map((column) => `${column}.ilike.%${pattern}%`).join(",");
 }

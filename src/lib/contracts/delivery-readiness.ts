@@ -26,10 +26,10 @@ const REQUIRED_FEATURES: Record<"sms" | "email", { channel: string; delivery: st
 };
 
 const BLOCKER_MESSAGES: Record<string, string> = {
-  outbound_sms: "Utgående SMS är avstängt för företaget, så avtalslänken skulle aldrig skickas. En administratör slår på det under Integrationer.",
-  contract_delivery_sms: "Avtalsleverans via SMS är avstängd för företaget. En administratör slår på det under Integrationer.",
-  outbound_email: "Utgående e-post är avstängd för företaget, så avtalslänken skulle aldrig skickas. En administratör slår på det under Integrationer.",
-  contract_delivery_email: "Avtalsleverans via e-post är avstängd för företaget. En administratör slår på det under Integrationer.",
+  outbound_sms: "Utgående SMS är avstängt för företaget, så avtalslänken skulle aldrig skickas. En administratör slår på det under Administration.",
+  contract_delivery_sms: "Avtalsleverans via SMS är avstängd för företaget. En administratör slår på det under Administration.",
+  outbound_email: "Utgående e-post är avstängd för företaget, så avtalslänken skulle aldrig skickas. En administratör slår på det under Administration.",
+  contract_delivery_email: "Avtalsleverans via e-post är avstängd för företaget. En administratör slår på det under Administration.",
 };
 
 export function contractDeliveryFeatureKeys(channel: ContractDeliveryChannel): string[] {
@@ -88,4 +88,4 @@ export async function contractAcceptanceModes(admin: SupabaseClient, tenantId: s
   return { web: enabled.get("web_acceptance") === true, sms: enabled.get("sms_acceptance") === true };
 }
 
-export const NO_ANSWER_PATH_MESSAGE = "Kunden skulle inte kunna svara: varken godkännande via länken eller via SMS är påslaget för företaget på den här kanalen. En administratör slår på det under Integrationer.";
+export const NO_ANSWER_PATH_MESSAGE = "Kunden skulle inte kunna svara: varken godkännande via länken eller via SMS är påslaget för företaget på den här kanalen. En administratör slår på det under Administration.";

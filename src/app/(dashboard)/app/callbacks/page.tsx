@@ -35,18 +35,20 @@ export default async function CallbacksPage({ searchParams }: { searchParams: Pr
       const customer = Array.isArray(item.customers) ? item.customers[0] : item.customers;
       const effectiveDue = item.snoozed_until ?? item.due_at;
       const due = effectiveDue ? new Date(effectiveDue).getTime() : Infinity;
-      const claimedByMe = item.claimed_by === context.userId && (!item.claim_expires_at || new Date(item.claim_expires_at).getTime() > now);
+      // Ett lås gäller i tio minuter. Därefter får vem som helst i teamet ta återkomsten.
+      const locked = item.status === "in_progress" && (!item.claim_expires_at || new Date(item.claim_expires_at).getTime() > now);
+      const claimedByMe = locked && item.claimed_by === context.userId;
       const personalOwner = item.callback_scope === "personal" && item.assigned_user_id === context.userId;
       const canHandle = claimedByMe || personalOwner || canManage;
       const manualHref = `/app/dialer?customer=${item.customer_id}&callback=${item.id}`;
       return <tr key={item.id}>
         <td><Link href={`/app/customers/${item.customer_id}`}><strong>{customer?.display_name ?? "Okänd kund"}</strong></Link><br /><span className="muted">{customer?.phone_e164 ?? "Telefon saknas"}</span></td>
-        <td><Badge className={item.callback_scope === "global" ? "badge-info" : ""}>{item.callback_scope === "global" ? "Global" : "Personlig"}</Badge></td>
+        <td><Badge className={item.callback_scope === "global" ? "badge-info" : ""}>{item.callback_scope === "global" ? "Hela teamet" : "Personlig"}</Badge></td>
         <td><span className={due <= now ? "text-danger" : ""}>{formatDate(effectiveDue)}</span>{item.snoozed_until ? <><br /><small className="muted">Snoozad</small></> : null}</td>
         <td>{item.description ?? item.title}</td>
-        <td>{item.status === "in_progress" ? claimedByMe ? "Låst av dig" : "Låst av annan" : "Öppen"}</td>
+        <td>{locked ? claimedByMe ? "Låst av dig" : "Låst av annan" : "Öppen"}</td>
         <td><div className="callback-actions">
-          {item.list_id ? <Link className="button button-secondary button-sm" href={`/app/dialer/lists/${item.list_id}`}><PhoneCall size={14} /> Hantera i lista</Link> : item.callback_scope === "global" && !claimedByMe ? <form action={claimCallback}><input type="hidden" name="callback_id" value={item.id} /><button className="button button-primary button-sm" disabled={item.status === "in_progress"}><PhoneCall size={14} /> Ta återkomst</button></form> : <Link className="button button-primary button-sm" href={manualHref}><PhoneCall size={14} /> Ring</Link>}
+          {item.list_id ? <Link className="button button-secondary button-sm" href={`/app/dialer/lists/${item.list_id}`}><PhoneCall size={14} /> Hantera i lista</Link> : item.callback_scope === "global" && !claimedByMe ? <form action={claimCallback}><input type="hidden" name="callback_id" value={item.id} /><button className="button button-primary button-sm" disabled={locked || due > now} title={due > now ? "Kan tas när tiden är inne" : undefined}><PhoneCall size={14} /> Ta återkomst</button></form> : <Link className="button button-primary button-sm" href={manualHref}><PhoneCall size={14} /> Ring</Link>}
           {canHandle ? <details><summary>Fler val</summary><div className="callback-menu">
             <form action={snoozeCallback} className="form-stack"><input type="hidden" name="callback_id" value={item.id} /><label className="field"><span>Snooza till</span><input type="datetime-local" name="snoozed_until" defaultValue={defaultSnooze} required /></label><button className="button button-secondary button-sm">Snooza</button></form>
             <form action={completeCallback} className="form-stack"><input type="hidden" name="callback_id" value={item.id} /><label className="field"><span>Slutanteckning</span><input name="notes" /></label><button className="button button-secondary button-sm">Markera klar</button></form>

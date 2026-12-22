@@ -1,5 +1,9 @@
 # Open blockers
 
+## 2026-12-22 Steg 3: de nio kända felen är rättade
+
+- Oförändrat: riktiga nummer, företagens e-postadresser, kvittensknappen för Resend och Sinch gamla SMS-API väntar på användaren.
+
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
 - Mejlmallen för återställt lösenord i Supabase måste visa `{{ .Token }}` med sex siffror. Kan inte läsas härifrån.

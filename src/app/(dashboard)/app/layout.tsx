@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const pathname = requestHeaders.get("x-kundexa-path") ?? "";
   const supabase = await createClient();
   const ctx = await getAppContext();
-  if (pathname.startsWith("/app/") && !canAccessRoute(ctx.role, pathname)) redirect("/app?error=Du saknar behörighet till den arbetsytan");
+  if (pathname.startsWith("/app/") && !canAccessRoute(ctx.role, pathname)) redirect("/app?error=Din roll har inte tillgång till den sidan. Fråga er administratör om du behöver den.");
   const [{ data: badges }, { data: tenantOptions }] = await Promise.all([
     supabase.rpc("navigation_badges"),
     supabase.rpc("list_current_user_tenants"),

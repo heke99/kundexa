@@ -75,6 +75,7 @@ export async function saveTelephonyPolicy(form: FormData) {
     allow_seller_playback: form.get("allow_seller_playback") === "on",
     allow_team_leader_playback: form.get("allow_team_leader_playback") === "on",
     allow_tenant_admin_playback: form.get("allow_tenant_admin_playback") === "on",
+    delete_provider_recording_on_retention: form.get("delete_provider_recording_on_retention") === "on",
     disposition_required: form.get("disposition_required") === "on",
     timezone: value(form, "timezone") || "Europe/Stockholm",
     allowed_days: days,
@@ -93,6 +94,7 @@ export async function saveTelephonyPolicy(form: FormData) {
       telephony_enabled: form.get("telephony_enabled") === "on",
       allowed_days: days, allowed_start_time: start, allowed_end_time: end,
       retention_days: retentionDays,
+      delete_provider_recording_on_retention: form.get("delete_provider_recording_on_retention") === "on",
     },
   });
   // Ringtiderna avgör när ett företag får ringa kunder. En ändring utan spår är

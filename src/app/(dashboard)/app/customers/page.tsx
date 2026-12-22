@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Plus, Search, Users } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
+import { ok } from "@/lib/supabase/read";
+import { customerSearchFilter } from "@/lib/customers/search-filter";
 import { getAppContext } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { createCustomer } from "@/app/actions/customers";
@@ -30,8 +32,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (params.q) query = query.ilike("display_name", `%${params.q}%`);
-  const { data, count } = await query;
+  const search = params.q ? customerSearchFilter(params.q) : null;
+  if (search) query = query.or(search);
+  const { data, count } = await ok(query);
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageHref = (target: number) => `/app/customers?${new URLSearchParams({ ...(params.q ? { q: params.q } : {}), page: String(target) })}`;
@@ -40,7 +43,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     <div className="split-layout">
       <Card>
         <CardHeader>
-          <form className="toolbar-left"><div className="global-search" style={{ width: 340 }}><Search size={16} /><input name="q" defaultValue={params.q} placeholder="Sök namn, företag eller nummer" /></div><button className="button button-secondary button-sm">Sök</button></form>
+          <form className="toolbar-left"><div className="global-search" style={{ width: 340 }}><Search size={16} /><input name="q" defaultValue={params.q} placeholder="Sök namn, nummer eller e-post" /></div><button className="button button-secondary button-sm">Sök</button></form>
           <Badge>{total} poster</Badge>
         </CardHeader>
         <CardContent style={{ padding: 0 }}>
@@ -49,7 +52,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               const status = Array.isArray(c.customer_statuses) ? c.customer_statuses[0] : c.customer_statuses;
               return <tr key={c.id}><td><Link href={`/app/customers/${c.id}`}><strong>{c.display_name}</strong></Link></td><td><Badge>{status?.label ?? lifecycleLabel(c.lifecycle)}</Badge></td><td>{c.phone_e164 ?? c.email ?? "—"}</td><td>{c.city ?? "—"}</td><td>{formatDate(c.last_contact_at)}</td></tr>;
             })}
-          </DataTable> : <EmptyState icon={Users} title="Inga kunder ännu" description="Skapa den första kunden eller importera en lista." />}
+          </DataTable> : <EmptyState icon={Users} title={params.q ? "Ingen kund hittades" : "Inga kunder ännu"} description={params.q ? "Kontrollera stavningen eller sök på något annat." : "Skapa den första kunden eller importera en lista."} />}
         </CardContent>
         {totalPages > 1 ? <div className="toolbar-left" style={{ padding: 12 }}>
           {page > 1 ? <Link className="button button-secondary button-sm" href={pageHref(page - 1)}>Föregående</Link> : null}

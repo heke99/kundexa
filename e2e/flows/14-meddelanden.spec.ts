@@ -1,6 +1,6 @@
 // Fria SMS och mejl till kunder: skicka, kvittera, stoppa och svara.
 import { insertCustomers, visible } from "../support/forms";
-import { asUser, cronUntil, db, must, nextProviderAnswer, providerRequests, randomPhone, sentEmail, sentSms, smsReceipt, smsReply, unique } from "../support/services";
+import { asUser, cronUntil, db, localUrl, must, nextProviderAnswer, providerRequests, randomPhone, sentEmail, sentSms, smsReceipt, smsReply, unique } from "../support/services";
 import { expect, test, type Page } from "../support/test";
 import { world } from "../support/world";
 
@@ -175,4 +175,43 @@ test("den som bara får läsa kan inte skicka", async ({ as }) => {
   const [customer] = await insertCustomers(world.a.id, 1);
   const { error } = await (await asUser(world.a.people.viewer!)).rpc("queue_sms_message", { p_customer_id: customer.id, p_body: "Nej", p_idempotency_key: unique("nej"), p_purpose: "direct_marketing" });
   expect(error?.message).toContain("message_send_permission_required");
+});
+
+test("kunden avregistrerar sig från reklam i mejlet, och bara från det företaget", async ({ as, anonymous }) => {
+  const page = await as("a");
+  const [customer] = await insertCustomers(world.a.id, 1);
+  const subject = unique("Nyheter");
+  await writeEmail(page, customer.id, subject);
+  await cronUntil("process-outbox", async () => (await providerRequests({ host: "api.resend.com", contains: subject })).length > 0, "Mejlet skickas");
+  const [request] = await providerRequests({ host: "api.resend.com", contains: subject });
+  const mail = request.body as { text: string; headers: Record<string, string> };
+  const link = mail.text.match(/https?:\/\/\S+\/avregistrera\/[0-9a-f-]{36}/)![0];
+  expect(mail.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+  const objections = () => must(db.from("contact_permissions").select("tenant_id,purpose,status").eq("customer_id", customer.id));
+
+  // Att öppna länken räcker inte: e-postfilter öppnar länkar på egen hand.
+  const visitor = await anonymous();
+  await visitor.goto(localUrl(link));
+  await expect(visitor.getByRole("heading", { name: `Vill du sluta få reklam från ${world.a.name}` })).toBeVisible();
+  expect(await objections()).toEqual([]);
+  await visitor.getByRole("button", { name: "Ja, avregistrera mig" }).click();
+  await expect(visitor.getByRole("heading", { name: "Du är avregistrerad" })).toBeVisible();
+  expect(await objections()).toHaveLength(2);
+
+  const { error } = await (await asUser(world.a.people.owner!)).rpc("queue_email_message", { p_customer_id: customer.id, p_subject: "Igen", p_body: "Igen", p_idempotency_key: unique("igen"), p_purpose: "direct_marketing" });
+  const again = error ? null : await must(db.from("email_messages").select("id").eq("customer_id", customer.id).eq("subject", "Igen").single());
+  if (again) {
+    await cronUntil("process-outbox", async () => (await must(db.from("email_messages").select("status").eq("id", again.id).single())).status === "cancelled", "Nästa reklammejl stoppas");
+    expect(await providerRequests({ host: "api.resend.com", contains: again.id })).toEqual([]);
+  }
+
+  // E-postprogrammets egen knapp, för ett nytt mejl till en annan kund.
+  const [other] = await insertCustomers(world.b.id, 1);
+  const advert = await must(db.from("email_messages").insert({ tenant_id: world.b.id, customer_id: other.id, direction: "outbound", from_address: "x@test.test", to_addresses: [other.email], subject: "Hej", body_text: "Hej", status: "sent", purpose: "direct_marketing" }).select("id").single());
+  const oneClick = localUrl(mail.headers["List-Unsubscribe"].slice(1, -1)).replace(/[0-9a-f-]{36}$/, "");
+  expect((await visitor.request.post(`${oneClick}${advert.id}`, { form: { "List-Unsubscribe": "One-Click" } })).status()).toBe(200);
+  expect(await must(db.from("contact_permissions").select("tenant_id,status").eq("customer_id", other.id))).toEqual([{ tenant_id: world.b.id, status: "objected" }, { tenant_id: world.b.id, status: "objected" }]);
+  expect((await visitor.request.post(`${oneClick}${other.id}`)).status(), "ett okänt id").toBe(404);
+  await visitor.goto(localUrl(link).replace(/[0-9a-f-]{36}$/, other.id));
+  await expect(visitor.getByRole("heading", { name: "Länken gäller inte" })).toBeVisible();
 });

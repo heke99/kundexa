@@ -31,6 +31,7 @@ for (const company of ["a", "b"] as const) {
     await rental.getByRole("button", { name: /^Hyr/ }).first().click();
     await rental.getByRole("button", { name: /^Ja, hyr/ }).click();
     await expect(page.getByText("Spara numrets callback-token nu")).toBeVisible();
+    expect(page.url(), "hemligheten får inte stå i adressen").toMatch(/\/app\/platform$/);
     const numbers = await must(db.from("phone_numbers").select("number_e164,supports_voice,supports_sms,status").eq("tenant_id", world[company].id));
     expect(numbers).toEqual([expect.objectContaining({ supports_voice: true, supports_sms: true, status: "active" })]);
   });
@@ -50,12 +51,6 @@ for (const company of ["a", "b"] as const) {
     await caller.getByLabel("Företagets förvalda nummer").selectOption(number.id);
     await caller.getByRole("button", { name: "Spara utgående nummer" }).click();
     await expectMessage(page, "Det utgående numret är sparat");
-    // Ringtiderna för försäljningssamtal till privatpersoner och företag ligger
-    // även i compliance-inställningen, som saknar formulär. Testerna ska gå att
-    // köra alla dagar och tider.
-    const settings = await must(db.from("tenant_settings").select("compliance").eq("tenant_id", world[company].id).single());
-    const { error } = await db.from("tenant_settings").update({ compliance: { ...settings.compliance, allowed_call_isodow: [1, 2, 3, 4, 5, 6, 7], call_start_local: "00:00", call_end_local: "24:00" } }).eq("tenant_id", world[company].id);
-    expect(error).toBeNull();
   });
 
   test(`företag ${company.toUpperCase()}: SMS och e-post ansluts`, async ({ as }) => {
@@ -69,18 +64,27 @@ for (const company of ["a", "b"] as const) {
     expect(webhook.unexpected).toBe(false);
   });
 
-  test(`företag ${company.toUpperCase()}: screeningpolicy och juridisk avsändare`, async ({ as }) => {
+  test(`företag ${company.toUpperCase()}: regler för försäljning och juridisk avsändare`, async ({ as }) => {
     const page = await as(company);
     await page.goto("/app/compliance");
     await page.getByLabel("NIX-kontroll").selectOption("pre_screened_source");
     await page.getByLabel("Rättslig grund för marknadsföring").fill("");
-    await page.getByRole("button", { name: "Spara screeningpolicy" }).click();
+    await page.getByRole("button", { name: "Spara regler" }).click();
     await expect(page).toHaveURL(/error=/);
     await page.goto("/app/compliance");
     await page.getByLabel("NIX-kontroll").selectOption("pre_screened_source");
     await page.getByLabel("Rättslig grund för marknadsföring").fill("Berättigat intresse, NIX-tvättad källa");
-    await page.getByRole("button", { name: "Spara screeningpolicy" }).click();
+    // Från början får försäljning bara ringas måndag till fredag. Testerna ska
+    // gå att köra alla dagar och tider.
+    await expect(page.getByLabel("Fredag")).toBeChecked();
+    await expect(page.getByLabel("Lördag")).not.toBeChecked();
+    for (const day of ["Lördag", "Söndag"]) await page.getByLabel(day).check();
+    await page.getByLabel("Försäljning från").fill("00:00");
+    await page.getByLabel("Försäljning till").fill("23:59");
+    await page.getByRole("button", { name: "Spara regler" }).click();
     await expect(page).toHaveURL(/message=/);
+    for (const day of ["Lördag", "Söndag"]) await expect(page.getByLabel(day)).toBeChecked();
+    await expect(page.getByLabel("Försäljning till")).toHaveValue("23:59");
 
     await page.goto("/app/admin");
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Lägg till juridiskt bolag" }) });

@@ -1,5 +1,6 @@
 "use server";
 
+import type { OneTimeSecret } from "@/components/one-time-secret-form";
 import { webhookUrl } from "@/lib/webhook-url";
 
 import { revalidatePath } from "next/cache";
@@ -293,7 +294,7 @@ export async function saveContractReminderPolicy(form: FormData) {
   redirect("/app/integrations?message=Påminnelsepolicyn är sparad");
 }
 
-export async function addPhoneNumber(form: FormData) {
+export async function addPhoneNumber(_previous: OneTimeSecret, form: FormData): Promise<OneTimeSecret> {
   const context = await adminContext();
   const number = value(form, "number_e164");
   if (!/^\+[1-9]\d{7,14}$/.test(number)) redirect("/app/integrations?error=Ett giltigt E.164-nummer krävs");
@@ -313,7 +314,7 @@ export async function addPhoneNumber(form: FormData) {
   });
   if (error) throw error;
   revalidatePath("/app/integrations");
-  redirect(`/app/integrations?webhookToken=${encodeURIComponent(token)}`);
+  return { secret: token };
 }
 
 export async function createAutomation(form: FormData) {
@@ -379,7 +380,7 @@ export async function pauseAutomation(form: FormData) {
   revalidatePath("/app/automations");
 }
 
-export async function createWebhookEndpoint(form: FormData) {
+export async function createWebhookEndpoint(_previous: OneTimeSecret, form: FormData): Promise<OneTimeSecret> {
   const context = await adminContext();
   const name = value(form, "name");
   const rawUrl = value(form, "url");
@@ -403,7 +404,7 @@ export async function createWebhookEndpoint(form: FormData) {
   });
   if (error) throw error;
   revalidatePath("/app/webhooks");
-  redirect(`/app/webhooks?secret=${encodeURIComponent(secret)}`);
+  return { secret };
 }
 
 export async function toggleTenantFeature(form: FormData) {
@@ -852,6 +853,15 @@ export async function saveComplianceScreeningPolicy(form: FormData) {
     redirect("/app/compliance?error=Ange den rättsliga grund som gäller för den tvättade källan innan läget aktiveras");
   }
 
+  // Utan ett val här är försäljningssamtal tillåtna måndag till fredag 08-21.
+  const days = [1, 2, 3, 4, 5, 6, 7].filter((day) => form.get(`sales_day_${day}`) === "on");
+  const start = value(form, "sales_start");
+  const end = value(form, "sales_end");
+  if (!days.length) redirect("/app/compliance?error=Välj minst en veckodag för försäljningssamtal");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(end) || start >= end) {
+    redirect("/app/compliance?error=Sluttiden för försäljningssamtal måste vara efter starttiden");
+  }
+
   const admin = createAdminClient();
   const { data: existing, error: readError } = await admin.from("tenant_settings")
     .select("compliance").eq("tenant_id", context.tenantId).maybeSingle();
@@ -864,6 +874,9 @@ export async function saveComplianceScreeningPolicy(form: FormData) {
       ...current,
       nix_screening_mode: mode,
       default_marketing_legal_basis: defaultLegalBasis || null,
+      allowed_call_isodow: days,
+      call_start_local: start,
+      call_end_local: end,
     }),
   }, { onConflict: "tenant_id" });
   if (error) redirect(`/app/compliance?error=${encodeURIComponent(error.message)}`);
@@ -874,13 +887,16 @@ export async function saveComplianceScreeningPolicy(form: FormData) {
     action: "compliance.screening_policy_updated",
     entity_type: "tenant_settings",
     entity_id: context.tenantId,
-    before_data: { nix_screening_mode: typeof current.nix_screening_mode === "string" ? current.nix_screening_mode : "provider_check" },
-    after_data: { nix_screening_mode: mode, has_default_legal_basis: Boolean(defaultLegalBasis) },
+    before_data: toJson({
+      nix_screening_mode: typeof current.nix_screening_mode === "string" ? current.nix_screening_mode : "provider_check",
+      sales_days: current.allowed_call_isodow ?? null, sales_start: current.call_start_local ?? null, sales_end: current.call_end_local ?? null,
+    }),
+    after_data: { nix_screening_mode: mode, has_default_legal_basis: Boolean(defaultLegalBasis), sales_days: days, sales_start: start, sales_end: end },
   });
   if (auditError) redirect("/app/compliance?error=Inställningen sparades men auditloggen kunde inte skrivas");
 
   revalidatePath("/app/compliance");
-  redirect("/app/compliance?message=Screeningpolicyn är sparad");
+  redirect("/app/compliance?message=Reglerna för försäljning är sparade");
 }
 
 export async function setNixProviderStatus(form: FormData) {

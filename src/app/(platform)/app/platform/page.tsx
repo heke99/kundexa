@@ -18,7 +18,7 @@ const roleLabels: Record<string, string> = {
   platform_support: "Support", platform_auditor: "Revisor",
 };
 
-export default async function PlatformPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string; webhookToken?: string }> }) {
+export default async function PlatformPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
   const params = await searchParams;
   const context = await getPlatformContext();
   if (!canReadPlatformAdministration(context.platformRole)) {
@@ -69,7 +69,6 @@ export default async function PlatformPage({ searchParams }: { searchParams: Pro
       <Card><CardContent><strong>{availableEntries}</strong><p className="muted">tillgängliga för tilldelning</p></CardContent></Card>
     </div>
 
-    {params.webhookToken ? <div className="notice warning"><strong>Spara numrets callback-token nu:</strong> <code>{params.webhookToken}</code><br />Den visas bara en gång.</div> : null}
 
     {isPlatformAdmin(context.platformRole) ? <Card style={{ marginTop: 16 }}>
       <CardHeader><h2>Hyr nummer åt ett företag</h2></CardHeader>

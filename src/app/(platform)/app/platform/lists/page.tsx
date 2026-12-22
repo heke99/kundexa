@@ -118,11 +118,10 @@ export default async function PlatformListsPage({ searchParams }: { searchParams
       <CardContent>
         {(allocations ?? []).map((allocation) => <div className="activity-line" key={allocation.id}>
           <span className="activity-dot"><ShieldCheck size={14} /></span>
-          <div style={{ flex: 1 }}><strong>{allocation.name}</strong><p>{listNames.get(allocation.platform_list_id) ?? "Lista"} → {tenantNames.get(allocation.tenant_id) ?? "Tenant"} · {allocation.allocated_count} poster · {allocation.exclusivity_mode}</p></div>
-          <Badge className={allocation.status === "active" ? "badge-success" : "badge-warning"}>{allocation.status}</Badge>
+          <div><strong>{allocation.name}</strong><p>{listNames.get(allocation.platform_list_id) ?? "Lista"} → {tenantNames.get(allocation.tenant_id) ?? "Tenant"} · {allocation.allocated_count} poster · {allocation.exclusivity_mode}</p>
           {mayWrite && distributions.get(allocation.id)?.listId ? (() => {
             const distribution = distributions.get(allocation.id)!;
-            return <details className="assignment-settings" style={{ minWidth: 240 }}>
+            return <details className="assignment-settings">
               <summary>Dela ut ({distribution.teams.filter((team) => team.shared).length} team · {distribution.listStatus === "active" ? "aktiv" : "inte aktiv"})</summary>
               <form action={sharePlatformAllocation} className="form-stack">
                 <input type="hidden" name="allocation_id" value={allocation.id} />
@@ -133,11 +132,13 @@ export default async function PlatformListsPage({ searchParams }: { searchParams
               </form>
             </details>;
           })() : null}
-          {mayWrite && allocation.status === "active" ? <form action={revokePlatformAllocation} className="form-stack" style={{ minWidth: 220 }}>
+          {mayWrite && allocation.status === "active" ? <form action={revokePlatformAllocation} className="toolbar-left" style={{ marginTop: 12 }}>
             <input type="hidden" name="allocation_id" value={allocation.id} />
             <input name="reason" minLength={5} required placeholder="Anledning till återkallelse" />
             <button className="button button-secondary button-sm">Återkalla obearbetade</button>
           </form> : null}
+          </div>
+          <Badge className={allocation.status === "active" ? "badge-success" : "badge-warning"}>{allocation.status}</Badge>
         </div>)}
       </CardContent>
     </Card>

@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createCustomer, visible, type Customer } from "../support/forms";
-import { knownIssue } from "../support/known-issues";
+import { createCustomer, insertCustomers, visible, type Customer } from "../support/forms";
 import { asUser, db, must, randomPhone, unique } from "../support/services";
 import { expect, test } from "../support/test";
 import { card, expectError, expectMessage } from "../support/ui";
@@ -87,13 +86,30 @@ test.describe("kundkortet", () => {
   });
 
   test("kunden hittas på telefonnummer, som sökrutan lovar", async ({ as }) => {
-    knownIssue("KF-05");
     const page = await as("a", "sales");
     await page.goto("/app/customers");
-    await page.getByPlaceholder("Sök namn, företag eller nummer").fill(customer.phone);
+    await page.getByPlaceholder("Sök namn, nummer eller e-post").fill(customer.phone);
     await page.getByRole("button", { name: "Sök" }).click();
     await expect(page).toHaveURL(/q=/);
-    await expect(page.getByRole("link", { name: customer.name })).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole("link", { name: customer.name })).toBeVisible();
+  });
+
+  test("kunden hittas hur nummer, e-post och organisationsnummer än skrivs", async ({ as }) => {
+    const page = await as("a");
+    const [other] = await insertCustomers(world.a.id, 1);
+    const name = `${other.name} (publ), Åre`;
+    await db.from("customers").update({ display_name: name, organization_number: "5560160680" }).eq("id", other.id).throwOnError();
+    const local = other.phone.replace("+46", "0");
+    for (const term of [local, `${local.slice(0, 3)}-${local.slice(3, 6)} ${local.slice(6)}`, other.phone.replace("+", "00"), other.email, "556016-0680", "(publ), Åre"]) {
+      await page.goto(`/app/customers?q=${encodeURIComponent(term)}`);
+      await expect(page.getByRole("link", { name }), term).toBeVisible();
+    }
+    await page.goto(`/app/customers?q=${encodeURIComponent("finns inte alls")}`);
+    await expect(page.getByText("Ingen kund hittades")).toBeVisible();
+    // Samma sökning från ett annat företag ger ingenting.
+    const outsider = await as("b");
+    await outsider.goto(`/app/customers?q=${encodeURIComponent(local)}`);
+    await expect(outsider.getByText("Ingen kund hittades")).toBeVisible();
   });
 
   test("ett annat företag kan varken se eller ändra kunden", async ({ as }) => {

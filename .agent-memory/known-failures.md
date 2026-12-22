@@ -1,5 +1,11 @@
 # Known failures
 
+## 2026-12-22 Steg 3: de nio kända felen är rättade
+
+- RÄTTADE: KF-05, KF-06, KF-07, KF-09, KF-11, KF-17, KF-18, KF-20, KF-21.
+- RÄTTAT på vägen: en återkomst som någon tagit och lämnat förblev låst för alla; e-postadresser med punkt gick inte att söka på i API:t; en liståterkomst kunde omfördelas till någon utanför listan; ett läsfel på kundsidan såg ut som "Inga kunder ännu"; databasens engelska koder visades i återkomstkön; texten om avstängda utskick pekade på fel sida.
+- Hjälpfunktioner i databasen som tar företaget som argument utan att kontrollera vem som frågar ska inte vara körbara för `authenticated`. Leta efter fler med frågan i `scripts/audit-access-regressions.mjs`.
+
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
 - RÄTTAT: ett plattformskonto utan företag fick en vit sida efter inloggning. `/app` skickade vidare till `/app/platform`, som delade layout, och webbläsaren följde samma omdirigering om och om igen. Kodsteget låg emellan och dolde felet. Produktionens plattformskonto har ett företag och berördes inte.

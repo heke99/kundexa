@@ -1,5 +1,10 @@
 # Next actions
 
+## 2026-12-22 Steg 3: de nio kända felen är rättade
+
+1. Släpp steg 3: databasen först, sedan `main` och Edge-funktionen `process-outbox`.
+2. Steg 4: e2e på varje PR, `supabase/config.toml`, standardrättigheter i en migration och adressen i dokumenten.
+
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
 1. Be användaren om beslut om steg 3: KF-05, KF-06, KF-07, KF-09, KF-11, KF-17, KF-18, KF-20 och KF-21.
