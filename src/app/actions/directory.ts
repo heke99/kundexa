@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAppContext, isAdmin } from "@/lib/auth";
 import { segmentCreateRoles, segmentManageRoles } from "@/lib/permissions";
+import { bulkWorkError } from "@/lib/customers/bulk-error";
 import { createClient } from "@/lib/supabase/server";
 import { directorySearchSchema } from "@/lib/directory";
 
@@ -59,7 +60,7 @@ export async function sendSegmentToCampaign(form: FormData) {
   } const segmentId = text(form, "segment_id"); const campaignId = text(form, "campaign_id");
   if (!segmentId || !campaignId) redirect("/app/directory?error=Segment och kampanj krävs");
   const supabase = await createClient(); const { data, error } = await supabase.rpc("materialize_segment_to_campaign", { p_segment_id: segmentId, p_campaign_id: campaignId, p_actor: context.userId });
-  if (error) redirect(`/app/directory?error=${encodeURIComponent(error.message)}`); revalidatePath("/app/directory"); revalidatePath("/app/campaigns");
+  if (error) redirect(`/app/directory?error=${encodeURIComponent(bulkWorkError(error) ?? error.message)}`); revalidatePath("/app/directory"); revalidatePath("/app/campaigns");
   redirect(`/app/directory?message=${encodeURIComponent(`Segmentet skickades till kampanjen: ${JSON.stringify(data)}`)}`);
 }
 

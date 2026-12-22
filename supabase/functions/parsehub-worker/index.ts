@@ -8,7 +8,7 @@ const encryptionKey = Deno.env.get("KUNDEXA_ENCRYPTION_KEY")!;
 const cronSecret = Deno.env.get("CRON_SECRET")!;
 const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 const MAX_RESPONSE_BYTES = 50 * 1024 * 1024;
-const MAX_ROWS = 10_000;
+const MAX_ROWS = 5_000;
 const MAX_COLUMNS = 300;
 const MAX_CELL_CHARACTERS = 50_000;
 
@@ -392,7 +392,9 @@ Deno.serve(async (request) => {
       results.push(await processRun(run));
     } catch (error) {
       const code = safeErrorCode(error);
-      const retryable = code.includes("retryable") || code.includes("fetch") || code.includes("timeout") || code.includes("storage") || code.includes("insert");
+      const retryable = code.includes("retryable") || code.includes("fetch") || code.includes("timeout") || code.includes("storage") || code.includes("insert")
+        // En annan import i samma företag var före.
+        || code.includes("55P03") || code.includes("40P01");
       const exhausted = run.attempts >= 8;
       const delaySeconds = Math.min(3600, 30 * (2 ** Math.max(0, run.attempts - 1)));
       const failed = await command(run, "fail", { error: code, retryable: retryable && !exhausted, delay: delaySeconds });

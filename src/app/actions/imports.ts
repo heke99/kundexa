@@ -7,6 +7,7 @@ import { assertPermission } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { importFieldMappingSchema } from "@/lib/imports/import-profile";
+import { bulkWorkError } from "@/lib/customers/bulk-error";
 import { normalizeImportedRow } from "@/lib/imports/normalize-row";
 import type { Json } from "@/lib/supabase/database.types";
 import type { ImportedRow } from "@/lib/imports/file-parser";
@@ -36,7 +37,7 @@ export async function processImport(form: FormData) {
   const { data, error } = await supabase.rpc("process_import_run", { p_import_run_id: importRunId });
   if (error) {
     const already = error.code === "23505" || error.message.includes("execution_idempotency");
-    redirect(`/app/imports/${importRunId}?error=${encodeURIComponent(already ? "Samma fil till samma lista är redan importerad. Återställ den förra importen först om du vill köra om den." : importErrorMessage(error.message))}`);
+    redirect(`/app/imports/${importRunId}?error=${encodeURIComponent(already ? "Samma fil till samma lista är redan importerad. Återställ den förra importen först om du vill köra om den." : bulkWorkError(error) ?? importErrorMessage(error.message))}`);
   }
   const result = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, Json | undefined> : {};
   if (result.failed) {
@@ -56,6 +57,12 @@ function importErrorMessage(code: string) {
   return "Importen kunde inte verkställas.";
 }
 
+function rollbackErrorMessage(code: string) {
+  if (code.includes("import_not_rollbackable")) return "Importen går inte att återställa. Den är inte genomförd eller redan återställd.";
+  if (code.includes("import_run_not_found")) return "Importen hittades inte.";
+  return "Importen kunde inte återställas.";
+}
+
 export async function rollbackImport(form: FormData) {
   const context = await getAppContext();
   if (!["owner", "admin"].includes(context.role)) throw new Error("Adminbehörighet krävs");
@@ -63,7 +70,7 @@ export async function rollbackImport(form: FormData) {
   if (!importRunId) return;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("rollback_import_run", { p_import_run_id: importRunId });
-  if (error) redirect(`/app/imports/${importRunId}?error=${encodeURIComponent(error.message)}`);
+  if (error) redirect(`/app/imports/${importRunId}?error=${encodeURIComponent(bulkWorkError(error) ?? rollbackErrorMessage(error.message))}`);
   const result = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, Json | undefined> : {};
   revalidatePath("/app/imports");
   revalidatePath(`/app/imports/${importRunId}`);

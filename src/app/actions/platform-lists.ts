@@ -5,11 +5,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { getPlatformContext, isPlatformAdmin } from "@/lib/auth";
+import { bulkWorkError } from "@/lib/customers/bulk-error";
 import { createClient } from "@/lib/supabase/server";
 import { provisionUser } from "@/lib/users/provision-user";
 
 const value = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
-const message = (error: { message?: string } | null | undefined) => encodeURIComponent((error?.message ?? "Åtgärden misslyckades").replaceAll("_", " "));
+const message = (error: { code?: string; message: string } | null | undefined) => encodeURIComponent((error && bulkWorkError(error)) ?? (error?.message ?? "Åtgärden misslyckades").replaceAll("_", " "));
 
 export async function createPlatformTenantAndInviteOwner(form: FormData) {
   const context = await getPlatformContext();

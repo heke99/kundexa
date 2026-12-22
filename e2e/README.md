@@ -61,6 +61,7 @@ och inloggningarna de skapar.
 | 17 | Centrala listor, pausade företag |
 | 18 | Varje sida för varje roll |
 | 19 | 10 000 kunder |
+| 20 | Importer samtidigt, stora filer, ångra en import |
 
 Två företag finns alltid med, och proven kontrollerar att de aldrig ser varandras
 uppgifter.

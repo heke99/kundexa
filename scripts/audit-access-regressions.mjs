@@ -295,6 +295,15 @@ await db.query("select public.parsehub_command($1,'current-parse',2,$2,'insert_r
 await db.query("select public.parsehub_command($1,'current-parse',2,$2,'finalize_import','{\"total_rows\":2,\"validation_report\":{}}')",[parseRun,parseClaim.metadata.execution_token]);
 await db.query("select public.parsehub_command($1,'current-parse',2,$2,'complete','{}')",[parseRun,parseClaim.metadata.execution_token]);
 await rejectedAs("select public.parsehub_command($1,'current-parse',2,$2,'fail','{\"error\":\"late\"}')",[parseRun,parseClaim.metadata.execution_token],'parsehub_lease_lost');
+// An import that was carried out with warnings, by the worker or by a person, is
+// finished. Asking again changes nothing and the ParseHub run ends as completed.
+await db.exec('reset role;');
+const warnedRun=(await db.query(`insert into public.parsehub_runs(tenant_id,parsehub_project_id,run_token_hash,idempotency_key,run_token_ciphertext,status,attempts,locked_by,locked_at,import_run_id,metadata) values($1,$2,'warned-run-hash','warned-parse-fixture','encrypted','processing',1,'warned-parse',now(),$3,'{"execution_token":"warned-token"}') returning id`,[T,parseProject,parseImport])).rows[0].id;
+await db.query("update public.import_runs set status='completed_with_warnings' where id=$1",[parseImport]);
+await db.exec('set role service_role;');
+for(const op of ['commit','complete'])await db.query("select public.parsehub_command($1,'warned-parse',1,'warned-token',$2,'{}')",[warnedRun,op]);
+await db.exec('reset role;');
+if((await db.query('select status from public.parsehub_runs where id=$1',[warnedRun])).rows[0].status!=='completed')throw Error('An import with warnings leaves the ParseHub run unfinished');
 console.log('PASS: abandoned ParseHub recovery, stale writes/commit/fail denied, partial batch cannot finalize and complete resists late failure.');
 
 await db.exec('reset role;create table public.spatial_ref_sys(srid integer primary key);grant all on public.spatial_ref_sys to anon,authenticated;create function public.st_estimatedextent(text,text) returns integer language sql security definer as $$select 1$$;grant execute on function public.st_estimatedextent(text,text) to public;');
@@ -892,6 +901,19 @@ console.log('PASS: complaint search by customer/national phone/seller/time, stab
   // A row that a new child row already points at may not be asked for FOR UPDATE
   // afterwards: two callers then wait for each other, and the API retries for ever.
   const lateLocks=(await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.prokind='f' and (p.prosrc ~* 'from public\\.products [^;]*for update' or (p.proname='apply_resend_delivery_event' and p.prosrc ~* 'from public\\.email_messages [^;]*for update'))")).rows;
+  // Work with many customers takes its turn before it locks a row, otherwise two
+  // of them wait for each other or create the same customer twice.
+  for(const name of ['process_import_run','rollback_import_run','allocate_platform_list_to_tenant','materialize_segment_to_customer_list','materialize_segment_to_campaign_internal','parsehub_command']){
+    const {body,config}=await row("select p.prosrc as body,p.proconfig as config from pg_proc p where p.pronamespace='public'::regnamespace and p.proname=$1",[name]);
+    const turn=body.indexOf('private.wait_for_customer_batch_turn('),write=body.search(/\b(insert into|delete from) public\.(customers|customer_lists|contact_people)\b/);
+    expect(turn>0&&(write<0||turn<write),`${name} creates customers without taking its turn`);
+    if(name==='process_import_run')expect(turn<body.indexOf('for update'),'An import locks its row before it takes its turn');
+    if(name!=='materialize_segment_to_campaign_internal')expect((config??[]).includes('statement_timeout=55s'),`${name} is stopped after eight seconds`);
+  }
+  for(const helper of ['private.wait_for_customer_batch_turn($1)','private.tenant_import_settings($1)'])for(const who of [foreign,ownerId])await refused(who,`select ${helper}`,[T1],'permission denied');
+  // Forgetting a removed row must never empty the company of the row that is kept.
+  const emptied=(await db.query("select c.conname from pg_constraint c where c.contype='f' and c.confdeltype='n' and exists(select 1 from pg_attribute a where a.attrelid=c.conrelid and a.attnum=any(coalesce(c.confdelsetcols,c.conkey)) and a.attnotnull)")).rows;
+  expect(emptied.length===0,`Links that stop a removal: ${emptied.map(item=>item.conname).join(', ')}`);
   expect(lateLocks.length===0,`Locks that can wait for each other: ${lateLocks.map(item=>item.proname).join(', ')}`);
   await db.exec('reset role;');
   console.log('PASS: contract switches, chosen sales days, unsubscribe per company, and internal helpers closed to signed-in users.');

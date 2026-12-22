@@ -30,7 +30,7 @@ export type ParseImportOptions = {
   maxCellCharacters?: number;
 };
 
-const DEFAULT_MAX_ROWS = 10_000;
+const DEFAULT_MAX_ROWS = 5_000;
 const DEFAULT_MAX_COLUMNS = 500;
 const DEFAULT_MAX_CELL_CHARACTERS = 50_000;
 const MAX_XLSX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;

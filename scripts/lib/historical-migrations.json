@@ -432,5 +432,25 @@
         "sha256": "01a472138f29ae677c655e747744c84f665b7e203819a94b33e27804cb879963"
       }
     ]
+  },
+  {
+    "deployed_version": "20261222205006",
+    "statements_sha256": "79a61955eaea8f11456d6a7aae314e00648f6247768654fb3a53090a72473de0",
+    "files": [
+      {
+        "name": "20261222100000_bulk_customer_work_takes_turns.sql",
+        "sha256": "79a61955eaea8f11456d6a7aae314e00648f6247768654fb3a53090a72473de0"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222205119",
+    "statements_sha256": "826352fe0b1d502aafe9b95aea178f5ea5ddda52d51a2bac246ce7499032c241",
+    "files": [
+      {
+        "name": "20261222110000_removing_a_row_keeps_its_company.sql",
+        "sha256": "826352fe0b1d502aafe9b95aea178f5ea5ddda52d51a2bac246ce7499032c241"
+      }
+    ]
   }
 ]

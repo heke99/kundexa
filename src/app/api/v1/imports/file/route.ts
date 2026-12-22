@@ -8,11 +8,14 @@ import { canonicalImportMimeTypes, parseImportFile } from "@/lib/imports/file-pa
 import { normalizeImportedRow } from "@/lib/imports/normalize-row";
 import { scanImportFile } from "@/lib/imports/malware-scan";
 import { importFieldMappingSchema } from "@/lib/imports/import-profile";
+import { bulkWorkError } from "@/lib/customers/bulk-error";
 import { inferFieldMapping } from "@/lib/imports/field-mapping";
 
 export const runtime = "nodejs";
 const MAX_BYTES = 50 * 1024 * 1024;
-const MAX_ROWS = 10_000;
+export const maxDuration = 60;
+// Så många kunder hinner databasen skriva inom API:ts längsta tid, med god marginal.
+const MAX_ROWS = 5_000;
 
 function jsonValue(value: unknown): Json {
   return JSON.parse(JSON.stringify(value)) as Json;
@@ -270,7 +273,12 @@ export async function POST(request: Request) {
 
     if (profile?.automatic_commit && !simulate && errors === 0 && ["owner", "admin"].includes(ctx.role)) {
       const committed = await supabase.rpc("process_import_run", { p_import_run_id: run.id });
-      if (committed.error) throw new Error(committed.error.message);
+      if (committed.error) {
+        // Filen är granskad och ligger kvar, så den går att genomföra om en stund.
+        const reason = bulkWorkError(committed.error);
+        if (reason) return redirectWith(request, `/app/imports/${run.id}`, "error", reason);
+        throw new Error(committed.error.message);
+      }
       const outcome = committed.data as { failed?: boolean } | null;
       if (outcome?.failed) {
         return redirectWith(request, `/app/imports/${run.id}`, "error", "Importen validerades men kunde inte verkställas automatiskt. Orsaken står på importen.");

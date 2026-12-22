@@ -83,6 +83,26 @@ test("radering: personuppgifterna försvinner men numret förblir spärrat", asy
   expect(policy).toMatchObject({ allowed: false });
 });
 
+test("radering: går även för en importerad kund som är uppringd från en lista", async ({ as }) => {
+  const customer = await person(world.a.id);
+  const tenant_id = world.a.id;
+  const contact = await must(db.from("contact_people").insert({ tenant_id, customer_id: customer.id, full_name: unique("Kontakt") }).select("id").single());
+  const run = await must(db.from("import_runs").insert({ tenant_id, name: unique("Import"), source_type: "csv", status: "completed", scan_status: "clean" }).select("id").single());
+  await db.from("import_rows").insert({ tenant_id, import_run_id: run.id, row_number: 1, raw_data: {}, matched_customer_id: customer.id, matched_contact_person_id: contact.id }).throwOnError();
+  const list = await must(db.from("customer_lists").insert({ tenant_id, name: unique("Lista"), status: "active" }).select("id").single());
+  const member = await must(db.from("customer_list_members").insert({ tenant_id, list_id: list.id, customer_id: customer.id }).select("id").single());
+  const call = await must(db.from("calls").insert({ tenant_id, customer_id: customer.id, contact_person_id: contact.id, list_id: list.id, list_member_id: member.id, direction: "outbound", from_number: "+46101234567", to_number: customer.phone, status: "completed", callback_token_hash: unique("hash") }).select("id").single());
+
+  const page = await as("a");
+  const row = await request(page, customer, "erasure");
+  await row.getByRole("button", { name: "Genomför radering" }).click();
+  await expectMessage(page, "Raderingsbegäran har genomförts");
+  expect(await must(db.from("contact_people").select("id").eq("customer_id", customer.id))).toEqual([]);
+  expect(await must(db.from("customer_list_members").select("id").eq("customer_id", customer.id))).toEqual([]);
+  // Samtalet finns kvar i företagets historik, utan numret.
+  expect(await must(db.from("calls").select("tenant_id,contact_person_id,list_member_id,to_number").eq("id", call.id).single())).toEqual({ tenant_id, contact_person_id: null, list_member_id: null, to_number: "[redacted]" });
+});
+
 test("en juridisk spärr stoppar raderingen tills den släpps", async ({ as }) => {
   const page = await as("a");
   const customer = await person(world.a.id);

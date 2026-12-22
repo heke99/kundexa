@@ -12,6 +12,9 @@ import { Field, SelectField, TextareaField } from "@/components/ui/form-field";
 import { DataTable } from "@/components/ui/data-table";
 import { formatDate } from "@/lib/utils";
 
+// Knapparna på sidan väntar in arbete med många kunder.
+export const maxDuration = 60;
+
 export default async function PlatformListsPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
   const params = await searchParams;
   const context = await getPlatformContext();

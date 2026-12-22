@@ -27,6 +27,9 @@ function inputFromParams(p: Params) {
   });
 }
 
+// Knapparna på sidan väntar in arbete med många kunder.
+export const maxDuration = 60;
+
 export default async function DirectoryPage({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams; const context = await getAppContext();
   const mayCreateSegment = (segmentCreateRoles as readonly string[]).includes(context.role);

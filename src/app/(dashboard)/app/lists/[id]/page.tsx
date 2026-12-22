@@ -16,6 +16,9 @@ import { formatDate } from "@/lib/utils";
 import { CallerIdPicker } from "@/components/caller-id-picker";
 import { isoToZonedLocalDateTime } from "@/lib/domain/time";
 
+// Knapparna på sidan väntar in arbete med många kunder.
+export const maxDuration = 60;
+
 export default async function ListDetailPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; message?: string; saved?: string; imported?: string; member_page?: string }>;

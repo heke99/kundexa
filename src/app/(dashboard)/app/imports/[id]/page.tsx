@@ -12,6 +12,9 @@ import { processImport, rollbackImport } from "@/app/actions/imports";
 import type { Json } from "@/lib/supabase/database.types";
 import { importDecisionLabel, importStatusLabel, scanStatusLabel } from "@/lib/ui/labels";
 
+// Knapparna på sidan väntar in hela importen eller återställningen.
+export const maxDuration = 60;
+
 const matchKeyLabels: Record<string, string> = {
   phone_e164: "Telefonnummer",
   email: "E-postadress",

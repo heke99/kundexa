@@ -5,14 +5,15 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getAppContext } from "@/lib/auth";
 import { assertPermission } from "@/lib/permissions";
+import { bulkWorkError } from "@/lib/customers/bulk-error";
 import { createClient } from "@/lib/supabase/server";
 import { zonedLocalDateTimeToIso } from "@/lib/domain/time";
 
 const value = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 const checked = (form: FormData, key: string) => form.get(key) === "on";
 
-function message(error: { message: string } | null) {
-  return encodeURIComponent((error?.message ?? "Åtgärden misslyckades").replaceAll("_", " "));
+function message(error: { code?: string; message: string } | null) {
+  return encodeURIComponent((error && bulkWorkError(error)) ?? (error?.message ?? "Åtgärden misslyckades").replaceAll("_", " "));
 }
 
 export async function createCustomerList(form: FormData) {
