@@ -382,5 +382,15 @@
         "sha256": "e2d9a1acdb9c969774aeb8770a9614fc60fd658db9db08eaa5c20be17f931356"
       }
     ]
+  },
+  {
+    "deployed_version": "20261222174742",
+    "statements_sha256": "cf7750e5a7a1c73d5cfc31f0b5a9546b10400e0d39328a1d29142c7e6759c0e0",
+    "files": [
+      {
+        "name": "20261222060000_remove_never_installed_docuseal_service.sql",
+        "sha256": "cf7750e5a7a1c73d5cfc31f0b5a9546b10400e0d39328a1d29142c7e6759c0e0"
+      }
+    ]
   }
 ]
