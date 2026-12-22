@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-22 Granskning av alla flöden och e2e-svit
+
+Lagt till `e2e/` med 20 flödesfiler, lokal databas, leverantörsstubbe, arbetarkörning, handledning och sammanfattning i klartext. Skript: `test:e2e:db`, `test:e2e:build`, `test:e2e`. Alla flöden granskade. Ingen applikationskod ändrad.
+
 ## 2026-10-15 Produktionsrelease verifierad
 
 Produktionsrelease40e0c55 klar,webREADY ochDB/Edgeverifierade. Canonicaloriginförfalskning tätad, historiskremote004ejinstallerad, livelegacytabellbevaradavstängdmedexaktschemaparity. NyoperatorstyrdResendwebhookregistrering live. Produktaktiveringutesluten enligtuser. Aktuellaåterståendeåtkomst-/provider-/säkerhetsblockerare dokumenterade utan grönaöverdrifter.

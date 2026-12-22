@@ -1,5 +1,16 @@
 # Current state
 
+## 2026-12-22 Granskning av alla flöden och e2e-svit
+
+Granskad: `main` 18c75b2 och en lokal kopia av produktionens schema. Produktionen är bara läst. Ingen applikationskod och ingen migration är ändrad i passet.
+
+- Ny svit i `e2e/` (se `e2e/README.md`) kör alla flöden i webbläsare mot lokal Supabase och en simulerad leverantör. Resultat i `verification-matrix.md`.
+- Kärnflödena fungerar: registrering, samtal, ringlistor, avtal via mejl och SMS, svar, påminnelser, tenantisolering.
+- 24 kända fel, `KF-01`–`KF-24`, är numrerade i `e2e/support/known-issues.ts`. Vart och ett har ett prov som faller tills felet är rättat.
+- Allvarligast: KF-12 (PDF går inte att skriva under), KF-23 (manuella samtal kraschar), KF-19 (svarstiden växer med antalet kunder i hela databasen), KF-04 (tvåstegsverifiering utan verkan), KF-13 (API-nyckel kan inte återkallas).
+- Produktionens databas har åtta migrationer från PR #54 och #57 som inte finns i `main`. Skillnaden är farlig: med `main`s egna migrationer raderas en kund trots juridisk spärr (KF-24), i produktionens databas stoppas det.
+- Säkerhetsdetaljer som inte är rättade är lämnade till användaren utanför repot, eftersom repot är publikt.
+
 ## 2026-10-15 Produktionsrelease verifierad
 
 SLUTSTATUS: PR55 mergad, funktionell release40e0c55 LIVE på www.kundexa.se, Vercel dpl_GpovKXiJJXymzSuBgb3ir47DFoJA READY. DB/nativeRPC/artifactorigin/legacyparity installerade.7coreworkers+signing-reconcile healthy. /health200; /ready503 ENDASTemailWebhookVerifiedfalse, web/EdgeemailConfigurationAlignedtrue. Ingenprodukt aktiverad/ändrad. GitHubverify204+mainverifyPASS. AutoEdgeworkflow401InvalidaccessToken; ändrade3functionsmanuellt deployadeochverifierade. Säker webhookknapp live menkräverinloggadoperator; verktygenharinteappsessions/rättResendconnector.

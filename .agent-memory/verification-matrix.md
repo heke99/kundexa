@@ -1,5 +1,16 @@
 # Verification matrix
 
+## 2026-12-22 Granskning av alla flöden och e2e-svit
+
+| Kontroll | Resultat |
+|---|---|
+| E2e från noll, produktionens schema (slutlig version) | 151 PASS, 23 kända fel, 0 nya, 0 ej körda, 12 min |
+| E2e från noll, `main`s migrationer (tidigare version av proven) | 150 PASS, 23 kända fel, 1 nytt: KF-24, därefter registrerat |
+| `types:verify`, `typecheck`, `typecheck:edge`, `test`, `openapi:verify`, `build` | PASS (Node 22.24.0) |
+| Riktigt samtal, SMS och mejl | NOT RUN: kräver svenskt nummer och operatör |
+| E2e mot PR #57 | NOT RUN |
+| Produktion | Endast läsning. `/api/ready` 503, enda orsak `emailWebhookVerified` |
+
 ## 2026-10-15 Produktionsrelease verifierad
 
 Slutligprod12:26–12:30UTC: READY40e0c55;health200;ready503endastcallback;Sinchregistration200;7coreworkershealthy+signingreconcilehealthy12:30:05;0error/fatalloggariskannatfönster. Invalidsignpagetydlig200, PDFAPI410utanPDF. FaktiskaSQLroller authenticated/anon testade läsbehörighet/tilltenantscope ochnekad native-mutRPC irollbacktransaction PASS. DettaärintebrowserJWT/slutavtalstest. PR204 ochmainverify PASS. AutoEdgejob401FAIL, changed3manualACTIVE. Inga produkter/terms ändrade ochinga mejl/samtal skickade.

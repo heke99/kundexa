@@ -2,14 +2,13 @@
 import { insertCustomers, type Customer } from "../support/forms";
 import { knownIssue } from "../support/known-issues";
 import { asUser, cronUntil, db, must, nextProviderAnswer, providerRequests, randomPhone, unique } from "../support/services";
+import { readStack } from "../support/settings.mjs";
 import { expect, test, type Page } from "../support/test";
-import { card } from "../support/ui";
+import { card, expectMessage } from "../support/ui";
 import { readWorld } from "../support/world";
 
 const world = readWorld();
 test.describe.configure({ mode: "parallel" });
-
-const done = (page: Page, text: string) => expect(page.locator(".notice.success").filter({ hasText: text })).toBeVisible();
 
 async function person(tenantId: string): Promise<Customer> {
   const name = unique("Privat");
@@ -26,7 +25,7 @@ async function request(page: Page, customer: Customer, type: string) {
   const reference = unique("Ärende");
   await form.getByLabel("Ärendereferens").fill(reference);
   await form.getByRole("button", { name: "Skapa begäran" }).click();
-  await done(page, "Integritetsbegäran skapad");
+  await expectMessage(page, "Integritetsbegäran skapad");
   const row = page.getByRole("row", { name: reference });
   await row.getByRole("button", { name: "Verifiera identitet" }).click();
   await expect(row.getByRole("button", { name: "Verifiera identitet" })).toHaveCount(0);
@@ -38,7 +37,7 @@ test("registerutdrag: kundens uppgifter samlas i en fil", async ({ as }) => {
   const customer = await person(world.a.id);
   const row = await request(page, customer, "access");
   await row.getByRole("button", { name: "Skapa export" }).click();
-  await done(page, "Integritetsexport skapad");
+  await expectMessage(page, "Integritetsexport skapad");
   const saved = await must(db.from("data_subject_requests").select("status,result_storage_path").eq("customer_id", customer.id).single());
   expect(saved.status).toBe("completed");
   const file = await must(db.storage.from("compliance-exports").download(saved.result_storage_path));
@@ -54,7 +53,7 @@ test("registerutdraget går att ladda ner för den som ska lämna ut det", async
   const page = await as("a");
   const row = await request(page, await person(world.a.id), "access");
   await row.getByRole("button", { name: "Skapa export" }).click();
-  await done(page, "Integritetsexport skapad");
+  await expectMessage(page, "Integritetsexport skapad");
   await expect(row.getByRole("link").or(row.getByRole("button", { name: /Ladda ner|Hämta/ })).first()).toBeVisible({ timeout: 3_000 });
 });
 
@@ -64,7 +63,7 @@ test("radering: personuppgifterna försvinner men numret förblir spärrat", asy
   await db.from("notes").insert({ tenant_id: world.a.id, customer_id: customer.id, body: "Känslig anteckning", created_by: world.a.people.owner!.userId }).throwOnError();
   const row = await request(page, customer, "erasure");
   await row.getByRole("button", { name: "Genomför radering" }).click();
-  await done(page, "Raderingsbegäran har genomförts");
+  await expectMessage(page, "Raderingsbegäran har genomförts");
   const saved = await must(db.from("customers").select("display_name,first_name,last_name,phone_e164,email,address_line1").eq("id", customer.id).single());
   expect(JSON.stringify(saved)).not.toContain(customer.name);
   expect(saved).toMatchObject({ phone_e164: null, email: null, address_line1: null });
@@ -76,6 +75,7 @@ test("radering: personuppgifterna försvinner men numret förblir spärrat", asy
 });
 
 test("en juridisk spärr stoppar raderingen tills den släpps", async ({ as }) => {
+  if (readStack().migrations === "supabase/migrations") knownIssue("KF-24");
   const page = await as("a");
   const customer = await person(world.a.id);
   await page.goto("/app/compliance");
@@ -94,7 +94,7 @@ test("en juridisk spärr stoppar raderingen tills den släpps", async ({ as }) =
   await hold.getByRole("button", { name: "Frisläpp" }).click();
   await expect(hold).toHaveCount(0);
   await row.getByRole("button", { name: "Genomför radering" }).click();
-  await done(page, "Raderingsbegäran har genomförts");
+  await expectMessage(page, "Raderingsbegäran har genomförts");
 });
 
 test("invändning mot marknadsföring stänger alla kanaler", async ({ as }) => {
@@ -102,7 +102,7 @@ test("invändning mot marknadsföring stänger alla kanaler", async ({ as }) => 
   const customer = await person(world.a.id);
   const row = await request(page, customer, "objection");
   await row.getByRole("button", { name: "Tillämpa spärr" }).click();
-  await done(page, "spärren är lagd");
+  await expectMessage(page, "spärren är lagd");
   for (const channel of ["call", "sms", "email"]) {
     expect(await must(db.rpc("evaluate_contact_policy_for_tenant", { p_tenant_id: world.a.id, p_customer_id: customer.id, p_channel: channel, p_purpose: "direct_marketing" })), channel).toMatchObject({ allowed: false });
   }
@@ -134,7 +134,7 @@ test("NIX: ett nummer slås upp hos leverantören och spärras när det är regi
     await check.getByLabel("Kund-ID").fill(customer.id);
     await check.getByLabel("Tvinga ny kontroll").check();
     await check.getByRole("button", { name: "Lägg i kö" }).click();
-    await done(page, "NIX-kontrollen har lagts i kön");
+    await expectMessage(page, "NIX-kontrollen har lagts i kön");
   }
   const result = async (customer: Customer) => (await must(db.from("nix_checks").select("result").eq("tenant_id", world.b.id).eq("phone_e164", customer.phone)))[0]?.result;
   await cronUntil("compliance-worker", async () => (await result(listed)) && (await result(free)), "NIX-svaren sparas");

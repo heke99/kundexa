@@ -11,7 +11,9 @@ const plain = (text = "") => text.replace(/\u001b\[[0-9;]*m/g, "");
 function reason(result: TestResult) {
   const lines = plain(result.error?.message).split("\n").map((line) => line.trim()).filter(Boolean);
   const difference = lines.filter((line) => /^\+\s+"/.test(line)).map((line) => line.replace(/^\+\s+/, ""));
-  return (difference.length ? difference.join(" ") : lines[0] ?? "").slice(0, 300);
+  if (difference.length) return difference.join(" ").slice(0, 300);
+  const element = lines.find((line) => /^(Locator:|- waiting for )/.test(line))?.replace(/^(Locator:|- waiting for )\s*/, "");
+  return `${lines[0] ?? ""}${element ? ` → ${element}` : ""}`.slice(0, 300);
 }
 
 export default class SummaryReporter implements Reporter {
@@ -37,7 +39,8 @@ export default class SummaryReporter implements Reporter {
     list("Lösta – ta bort knownIssue(...) i testet:", fixed.map(([test]) => `  ${issue(test) ?? "?"}  ${name(test)}`));
     list("Kända fel, och vad provet såg:", broken.map(([test, run]) => { const id = issue(test); return `  ${id ?? "?"}  ${id ? knownIssues[id] : name(test)}\n      ${reason(run)}`; }).sort());
     list("Ej körda:", skipped.map(([test]) => `  ${name(test)}`));
-    lines.push("", result.status === "passed" ? "Resultat: allt som ska fungera fungerar." : "Resultat: något som ska fungera gör det inte.", "");
+    lines.push("", result.status !== "passed" ? "Resultat: något har ändrats sedan sist, se ovan."
+      : broken.length ? "Resultat: inget nytt är trasigt, men de kända felen ovan återstår." : "Resultat: allt fungerar.", "");
     const text = lines.join("\n");
     process.stdout.write(`${text}\n`);
     writeFileSync(path.join(workDir, "sammanfattning.txt"), text);

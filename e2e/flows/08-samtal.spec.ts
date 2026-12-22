@@ -237,8 +237,12 @@ test("en stängd flik mitt i samtalet låser inte säljaren", async ({ seller: {
 test("en telefon som inte kan registrera sig säger det i stället för att ringa", async ({ seller: { page } }) => {
   await Phone.on(page, { failRegistration: true });
   await createCustomer(page);
-  await page.getByRole("button", { name: "Ring via telefoni" }).click();
-  await expect(page.getByText(/Webbtelefonen kunde inte|leverantören/i).first()).toBeVisible();
+  // Ett tryck för tidigt ger "registrerar sig fortfarande" (KF-10), så tryck tills
+  // telefonen har gett upp.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Ring via telefoni" }).click();
+    await expect(page.getByText(/Webbtelefonen kunde inte|leverantören/i).first()).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   expect(await must(db.from("calls").select("id").eq("customer_id", page.url().match(/customers\/([0-9a-f-]{36})/)![1]))).toHaveLength(0);
 });
 

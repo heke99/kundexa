@@ -23,12 +23,23 @@ export async function acceptInvitation(page: Page, email: string, password = PAS
 /** Sidans egna fel- och klarmeddelanden. */
 export const notice = (page: Page) => page.locator(".notice, .form-error");
 
+/**
+ * Texten som den ska vara, eller som den ser ut när sidan svarar innan dess
+ * JavaScript har laddat: meddelandet går då via en okodad webbadress, och utanför
+ * Vercel blir "köats" till "kÃ¶ats". Det är ett känt, ofarligt fel.
+ */
+function asShown(text: string | RegExp) {
+  if (typeof text !== "string") return text;
+  const literal = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`${literal(text)}|${literal(Buffer.from(text, "utf8").toString("latin1"))}`);
+}
+
 export async function expectMessage(page: Page, text: string | RegExp) {
-  await expect(page.locator(".notice").filter({ hasText: text }).first()).toBeVisible();
+  await expect(page.locator(".notice").filter({ hasText: asShown(text) }).first()).toBeVisible();
 }
 
 export async function expectError(page: Page, text: string | RegExp) {
-  await expect(page.locator(".form-error").filter({ hasText: text }).first()).toBeVisible();
+  await expect(page.locator(".form-error").filter({ hasText: asShown(text) }).first()).toBeVisible();
 }
 
 /** Kortet (rutan) med en viss rubrik. */

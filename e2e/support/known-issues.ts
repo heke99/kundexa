@@ -26,6 +26,8 @@ export const knownIssues = {
   "KF-20": "Dela ut på plattformens listsida är täckt av återkallelseformuläret",
   "KF-21": "Administration visar på/av-knappar som databasen alltid nekar",
   "KF-22": "Avtal som skickas på kvällen får aldrig sin automatiska påminnelse: försöken tar slut under natten",
+  "KF-23": "Registrera tidigare samtal kraschar alltid i databasen, så avtal kan bara grundas på samtal från webbtelefonen",
+  "KF-24": "En kund raderas trots juridisk spärr i mains migrationer; produktionens databas har rättningen",
 } as const;
 
 export type KnownIssue = keyof typeof knownIssues;

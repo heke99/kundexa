@@ -1,5 +1,16 @@
 # Open blockers
 
+## 2026-12-22 Granskning av alla flöden och e2e-svit
+
+Kräver användaren eller en operatör:
+
+- Produktionens enda nummer är ett amerikanskt Sinch-testnummer utan SMS. Svenskt nummer behövs. `SINCH_PROJECT_ID`, `SINCH_KEY_ID` och `SINCH_KEY_SECRET` saknas bland Vercel-projektets variabler (delade teamvariabler ej kontrollerade).
+- `IMPORT_SCANNER_URL` saknas bland samma variabler. Filimport är därför avstängd i produktionen.
+- Resend-webhooken är fortfarande inte registrerad. Det är det enda som gör `/api/ready` till 503.
+- Den godkända avtalsmallen har platshållare och saknar produktkoppling.
+- `SUPABASE_ACCESS_TOKEN` för workflow `deploy-edge-functions` har gått ut.
+- Riktigt samtal, SMS och mejl är inte provat.
+
 ## 2026-10-15 Produktionsrelease verifierad
 
 Efterrelease: Resendwebhook måste registreras av behörigt appkonto via nya knappen och signerat callbackbevis behövs. AutomatiskGitHubEdge-deploy kräver förnyad SUPABASE_ACCESS_TOKEN (run38734397799 fail401, kördesinteomblint); aktuellprocess-outbox26/ingestion18/maintenance22 är manuelltACTIVE. ManagedPostGISACL fortfarande olöst pga supabase_admin-ägarskap, Authleakedpasswordskydd avstängt och6Sinchtransitiva highlarm kvar. Dessa är INTE gröna/fixade. Produkter/mallarärmedvetetinteaktiveringsuppgift; kommande kundavtal behöverfärdigmall.

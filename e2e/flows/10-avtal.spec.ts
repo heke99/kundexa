@@ -205,6 +205,7 @@ test("säljaren kan inte ändra priset, inte ens genom att kringgå formuläret"
 });
 
 test("ett samtal utanför Kundexa registreras för hand och räcker för att skicka avtalet", async ({ seller: { page, person } }) => {
+  knownIssue("KF-23");
   const [customer] = await insertCustomers(world.a.id, 1);
   await db.from("customers").update({ assigned_user_id: person.userId }).eq("id", customer.id).throwOnError();
   await page.goto(`/app/contracts/new?customer_id=${customer.id}`);
@@ -213,7 +214,7 @@ test("ett samtal utanför Kundexa registreras för hand och räcker för att ski
   await form.locator('[name="note"]').fill("Kunden ringde upp från mobilen och vill ha avtalet.");
   await form.locator('input[name="confirmed"]').check();
   await form.getByRole("button", { name: "Registrera granskningsbart samtal" }).click();
-  await expect(page.getByText("Avtalsgrundande").first()).toBeVisible();
+  await expect(page.getByText("Avtalsgrundande", { exact: true })).toBeVisible();
   const call = await must(db.from("calls").select("id,status").eq("customer_id", customer.id).single());
   expect(call.status).toBe("completed");
   const id = await createDraft(page, { customerId: customer.id, callId: call.id });

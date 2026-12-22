@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-22 Granskning av alla flöden och e2e-svit
+
+- E2e-sviten körs mot lokal databas och simulerad leverantör, aldrig mot produktionen.
+- Kända fel hålls som prov som förväntas falla (`knownIssue`). När felet är rättat blir körningen röd tills markeringen tas bort, så att felet inte kan komma tillbaka obemärkt.
+- Granskningen ändrar ingen applikationskod. Rättningar görs som egna ändringar.
+
 ## 2026-10-15 Produktionsrelease verifierad
 
 Release genomförd enligt explicituserklartecken trotsavsaknadstaging; lokal/fullGitHubverify+nativenonlySQL ochread-only liveSQLroles körda. Inga produkter/mallar/villkorändrades. Den säkerhetsstyrda readiness503 behålls eftersomcallbacksaknas; attgöraindikatorngrön utanbevis ärinte en fix. GitHubautodeployinvalidtoken maskerasinte; manuella deployer äraktuella alternativet. Inga inloggningstokens ellercredentials har hämtatstillchatten.

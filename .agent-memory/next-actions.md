@@ -1,5 +1,13 @@
 # Next actions
 
+## 2026-12-22 Granskning av alla flöden och e2e-svit
+
+1. Rätta KF-12 i `src/lib/signing/native-document.ts` (`wrap()` kodar text med radbrytning), KF-23 med ny migration (`register_external_manual_call` saknar `extensions` i `search_path`) och KF-19 med ny migration (`customers_scoped_select` anropar `can_access_customer_row` per rad).
+2. Rätta KF-04 och KF-13.
+3. Ta bort `knownIssue(...)` ur respektive prov när felet är rättat.
+4. Kör ett riktigt samtal, SMS och avtal till egna nummer när blockerarna är lösta.
+5. För ihop `main` med produktionens migrationer (KF-24). Återställ inte produktionen från `main` innan dess.
+
 ## 2026-10-15 Produktionsrelease verifierad
 
 Första praktiska operatörssteg: logga in www.kundexa.se/app/integrations och välj Registrera leveranskvitton automatiskt (befintligservernyckel, inga secrets visas). Signeradeevent gör webhookactive, healthreadyblirdåomvärderad peraktivtenant. Förnya GitHub SUPABASE_ACCESS_TOKEN via säkraGitHubSettings för framtidaEdgeautomation. ProviderägdaPostGISrättigheter/Authskydd/Sinchpatch hanterasmed rättadminåtkomst. Ingenproduktaktivering förränanvändarenberomdet.

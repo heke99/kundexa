@@ -23,7 +23,7 @@ test("startsidan och kundlistan svarar snabbt med 10 000 kunder", async ({ as, a
     const seconds = (Date.now() - started) / 1000;
     // Med rätt behörighetsregel tar frågorna 0,2 sekunder. Gränsen är satt högt
     // för att en långsam testdator inte ska ge falskt larm.
-    if (seconds > 4 || !response.ok()) slow.push(`${who} ${path}: ${response.status()} efter ${seconds.toFixed(1)} s`);
+    if (seconds > 4 || !response.ok()) slow.push(`${who} ${path}: ${response.status()} efter ${seconds.toFixed(1)} s${(await response.text()).includes("Inga kunder ännu") ? " och sidan påstår att kunder saknas" : ""}`);
   }
   await db.from("customers").delete().eq("tenant_id", company.id).throwOnError();
   expect(slow).toEqual([]);

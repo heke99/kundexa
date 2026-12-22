@@ -33,8 +33,10 @@ export default defineConfig({
     // Registreringen och inställningarna körs först och på riktigt. Resten av
     // flödena återanvänder inloggningarna, numren och anslutningarna de skapar.
     { name: "registrering", testMatch: /01-.*\.spec\.ts/ },
-    { name: "inställningar", testMatch: /02-.*\.spec\.ts/, dependencies: ["registrering"] },
-    { name: "flöden", testIgnore: /0[12]-.*\.spec\.ts/, dependencies: ["inställningar"] },
+    { name: "inställningar", testMatch: /02-installningar\.spec\.ts/, dependencies: ["registrering"] },
+    // Avtalsmallen knyts till det bolag som är inlagt när den skapas.
+    { name: "produkter", testMatch: /02-produkter\.spec\.ts/, dependencies: ["inställningar"] },
+    { name: "flöden", testIgnore: /0[12]-.*\.spec\.ts/, dependencies: ["produkter"] },
   ],
   webServer: [
     {
