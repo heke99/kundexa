@@ -1,6 +1,5 @@
 // Fria SMS och mejl till kunder: skicka, kvittera, stoppa och svara.
 import { insertCustomers, visible } from "../support/forms";
-import { knownIssue } from "../support/known-issues";
 import { asUser, cronUntil, db, must, nextProviderAnswer, providerRequests, randomPhone, sentEmail, sentSms, smsReceipt, smsReply, unique } from "../support/services";
 import { expect, test, type Page } from "../support/test";
 import { world } from "../support/world";
@@ -21,7 +20,7 @@ async function writeEmail(page: Page, customerId: string, subject: string) {
   await page.getByRole("button", { name: "Lägg i sändkö" }).click();
 }
 
-const row = (body: string) => must(db.from("sms_messages").select("id,status,error_message").eq("body", body).single());
+const row = (body: string) => must(db.from("sms_messages").select("id,status,error_message,provider_message_id").eq("body", body).single());
 
 test("ett SMS skickas från företagets nummer och kvittot syns i historiken", async ({ as }) => {
   const page = await as("a");
@@ -35,7 +34,7 @@ test("ett SMS skickas från företagets nummer och kvittot syns i historiken", a
   expect(sms.to).toEqual([customer.phone]);
   await smsReceipt(sms, "Delivered");
   await page.reload();
-  await expect(entry).toContainText("delivered");
+  await expect(entry).toContainText("Levererat");
   expect(await providerRequests({ host: "sms.api.sinch.com", contains: body }), "bara ett SMS").toHaveLength(1);
 });
 
@@ -59,8 +58,7 @@ test("STOPP stoppar nästa SMS till numret, men bara hos det företaget", async 
   await writeSms(owner, other.id, third);
 });
 
-test("en kund som säger STOPP medan ett SMS ligger i kön får inte det SMS:et", async () => {
-  knownIssue("KF-15");
+test("en kund som säger STOPP medan ett SMS ligger i kön får inte det SMS:et, och sidan säger varför", async ({ as }) => {
   const [customer] = await insertCustomers(world.a.id, 1);
   const body = unique("I kön");
   // Samma rader som sidan skriver, men med jobbet sist: då är spärren alltid på
@@ -71,9 +69,14 @@ test("en kund som säger STOPP medan ett SMS ligger i kön får inte det SMS:et"
   await db.from("outbox_jobs").insert({ tenant_id: world.a.id, job_type: "sms.send", aggregate_type: "sms_message", aggregate_id: sms.id, payload: { sms_message_id: sms.id }, idempotency_key: `sms.send:${sms.id}` }).throwOnError();
   await cronUntil("process-outbox", async () => (await row(body)).status !== "queued", "Jobbet behandlas");
   expect(await providerRequests({ host: "sms.api.sinch.com", contains: body })).toHaveLength(0);
+  expect((await row(body)).status).toBe("cancelled");
+  expect((await must(db.from("outbox_jobs").select("status").eq("aggregate_id", sms.id).single())).status, "inget att försöka igen").toBe("completed");
+  const page = await as("a");
+  await page.goto("/app/sms");
+  await expect(page.locator(".activity-line", { hasText: body })).toContainText(/Stoppat: kunden (är spärrad|har sagt nej)/);
 });
 
-test("leverantören nere: SMS:et skickas vid nästa försök. Avvisat: det står som misslyckat", async ({ as }) => {
+test("ett avvisat SMS står som inte skickat, ett som leverantören inte hann med skickas en gång vid nästa försök", async ({ as }) => {
   const page = await as("a");
   const [customer] = await insertCustomers(world.a.id, 1);
   const rejected = unique("Avvisat");
@@ -81,17 +84,44 @@ test("leverantören nere: SMS:et skickas vid nästa försök. Avvisat: det står
   await writeSms(page, customer.id, rejected);
   await cronUntil("process-outbox", async () => (await row(rejected)).status === "dead_letter", "SMS:et markeras som misslyckat");
   await page.reload();
-  await expect(page.locator(".activity-line", { hasText: rejected })).toContainText("dead_letter");
+  await expect(page.locator(".activity-line", { hasText: rejected })).toContainText("Inte skickat: leverantören avvisade meddelandet (400)");
 
+  // 429 betyder att leverantören inte tog emot SMS:et: det skickas direkt vid nästa försök.
   const temporary = unique("Tillfälligt");
-  await nextProviderAnswer({ host: "sms.api.sinch.com", contains: temporary, status: 503, body: {} });
+  await nextProviderAnswer({ host: "sms.api.sinch.com", contains: temporary, status: 429, body: {} });
   await writeSms(page, customer.id, temporary);
   const { id } = await row(temporary);
   await cronUntil("process-outbox", async () => (await must(db.from("outbox_jobs").select("attempts").eq("aggregate_id", id).single())).attempts > 0, "Första försöket");
   // Nästa försök är schemalagt; testet väntar inte in det.
   await db.from("outbox_jobs").update({ available_at: new Date(Date.now() - 1000).toISOString() }).eq("aggregate_id", id).throwOnError();
-  await db.from("sms_messages").update({ status: "queued" }).eq("id", id).eq("status", "submitting").throwOnError();
-  await cronUntil("process-outbox", async () => (await providerRequests({ host: "sms.api.sinch.com", contains: temporary })).filter((request) => request.status === 201).length === 1, "Andra försöket");
+  await cronUntil("process-outbox", async () => Boolean((await row(temporary)).provider_message_id), "Andra försöket");
+  expect((await providerRequests({ host: "sms.api.sinch.com", contains: temporary })).map((request) => request.status)).toEqual([429, 201]);
+});
+
+test("ett oklart svar från leverantören: SMS:et stäms av och skickas aldrig två gånger", async ({ as }) => {
+  const page = await as("a");
+  const [customer] = await insertCustomers(world.a.id, 1);
+  const body = unique("Oklart");
+  await nextProviderAnswer({ host: "sms.api.sinch.com", contains: body, status: 503, body: {} });
+  await writeSms(page, customer.id, body);
+  const { id } = await row(body);
+  const job = () => must(db.from("outbox_jobs").select("status,attempts,payload,last_error").eq("aggregate_id", id).single());
+  const sent = async () => (await providerRequests({ host: "sms.api.sinch.com", contains: body })).filter((request) => request.method === "POST").map((request) => request.status);
+  const retry = (payload = {}) => db.from("outbox_jobs").update({ available_at: new Date(Date.now() - 1000).toISOString(), ...payload }).eq("aggregate_id", id).throwOnError();
+  await cronUntil("process-outbox", async () => (await job()).attempts > 0 && (await job()).status !== "processing", "Första försöket");
+
+  // Strax efteråt kan SMS:et fortfarande vara på väg: det skickas inte igen.
+  await retry();
+  await cronUntil("process-outbox", async () => ((await job()).last_error ?? "").includes("awaiting_provider"), "Avstämningen väntar");
+  expect(await sent()).toEqual([503]);
+
+  // En kvart senare finns det bevisligen inte hos leverantören.
+  const { payload } = await job();
+  await retry({ payload: { ...payload, sms_submission: { ...payload.sms_submission, started_at: new Date(Date.now() - 16 * 60_000).toISOString() } } });
+  await cronUntil("process-outbox", async () => (await sent()).length === 2 || ((await job()).status !== "processing" && (await retry(), false)), "SMS:et skickas igen");
+  await expect.poll(async () => Boolean((await row(body)).provider_message_id)).toBe(true);
+  expect((await row(body)).error_message, "inget gammalt fel står kvar på ett skickat SMS").toBeNull();
+  expect(await sent()).toEqual([503, 201]);
 });
 
 test("ett SMS från ett okänt nummer hamnar i inkorgen", async ({ as }) => {

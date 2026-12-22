@@ -44,7 +44,7 @@ export default defineConfig({
       env: { E2E_STUB_PORT: String(ports.stub) }, url: `${urls.stub}/health`, reuseExistingServer: Boolean(process.env.E2E_REUSE),
     },
     {
-      name: "bakgrundsjobb", command: `npx deno run --allow-all --no-check ${path.join(support, "edge-runner.mjs")}`, cwd: repoRoot,
+      name: "bakgrundsjobb", command: `npx deno run --allow-all --no-check --import-map=${path.join(support, "edge-imports.json")} ${path.join(support, "edge-runner.mjs")}`, cwd: repoRoot,
       env: { ...edgeEnv(), ...reroute, E2E_EDGE_PORT: String(ports.edge) }, url: `${urls.edge}/health`, reuseExistingServer: Boolean(process.env.E2E_REUSE), timeout: 120_000,
     },
     {

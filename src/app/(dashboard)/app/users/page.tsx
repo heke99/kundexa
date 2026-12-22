@@ -10,6 +10,8 @@ import { Field, SelectField, TextareaField } from "@/components/ui/form-field";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
 
+const invitationStatus: Record<string, string> = { pending: "Väntar på svar", accepted: "Aktiverad", revoked: "Indragen", expired: "Utgången" };
+
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
   const params = await searchParams;
   const context = await getAppContext();
@@ -83,6 +85,6 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     <Card><CardHeader><h2>Provisioneringshistorik</h2><Badge>{invitations?.length ?? 0}</Badge></CardHeader><CardContent>{(invitations ?? []).map((invitation) => <div className="activity-line" key={invitation.id}><span className="activity-dot"><UserPlus size={14} /></span><div style={{ flex: 1 }}><strong>{invitation.email}</strong><p>{invitation.role} · {(invitation.team_ids ?? []).map((id: string) => teamNames.get(id) ?? id).join(", ") || "Inget team"} · {invitation.orchestration_status} · löper ut {formatDate(invitation.expires_at)}</p></div>{mayManageMembers && invitation.status === "pending" && invitation.orchestration_status === "finalized" && (context.role === "owner" || !["owner", "admin"].includes(invitation.role)) ? <form action={resendTenantInvitation}>
       <input type="hidden" name="invitation_id" value={invitation.id} />
       <button className="button button-secondary">Skicka inbjudan igen</button>
-    </form> : null}<Badge className={invitation.status === "accepted" ? "badge-success" : "badge-warning"}>{invitation.status === "pending" && Date.parse(invitation.expires_at) <= Date.now() ? "Utgången" : invitation.status}</Badge></div>)}</CardContent></Card>
+    </form> : null}<Badge className={invitation.status === "accepted" ? "badge-success" : "badge-warning"}>{invitation.status === "pending" && Date.parse(invitation.expires_at) <= Date.now() ? "Utgången" : invitationStatus[invitation.status] ?? invitation.status}</Badge></div>)}</CardContent></Card>
   </>;
 }

@@ -21,11 +21,12 @@ begin
     or (p_reason='refused_by_provider' and (v_submission->>'worker' is distinct from p_worker or (v_submission->>'attempt')::integer is distinct from p_attempt))
     or (p_reason='absent_at_provider' and v_started not between now()-interval '3 days' and now()-interval '15 minutes')
   then raise exception 'sms_submission_requires_provider_reconciliation'; end if;
-  update public.sms_messages set status='queued',error_message=left(p_error,500)
+  -- The reason belongs to this attempt, not to a message that may yet arrive.
+  update public.sms_messages set status='queued'
     where tenant_id=p_tenant_id and id=p_message_id and status='submitting' and provider_message_id is null;
   if not found then raise exception 'sms_submission_requires_provider_reconciliation'; end if;
   update public.outbox_jobs set payload=(payload-'sms_submission')||jsonb_build_object('sms_released_submissions',
-    coalesce(payload->'sms_released_submissions','[]'::jsonb)||jsonb_build_array(v_submission||jsonb_build_object('released_at',now(),'reason',p_reason)))
+    coalesce(payload->'sms_released_submissions','[]'::jsonb)||jsonb_build_array(v_submission||jsonb_build_object('released_at',now(),'reason',p_reason,'error',left(p_error,500))))
     where id=p_job_id;
 end $$;
 

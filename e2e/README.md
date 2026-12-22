@@ -35,7 +35,7 @@ Körningen slutar med en sammanfattning, som också sparas i
   `knownIssue(...)` tas bort ur provet, så att felet inte kan komma tillbaka
   obemärkt.
 
-Prova en gren som ska ha rättat fel: `E2E_FIXED=KF-01,KF-03 npm run test:e2e`.
+Prova en gren som ska ha rättat fel: `E2E_FIXED=KF-05,KF-07 npm run test:e2e`.
 Då räknas de felen som rättade, och proven måste gå igenom.
 
 En enskild fil: `npm run test:e2e -- 10-avtal`. Registreringen och
@@ -46,14 +46,14 @@ och inloggningarna de skapar.
 
 | Fil | Flöde |
 |---|---|
-| 01, 03 | Nytt företag, inbjudan, inloggning, roller, tvåstegsverifiering, lösenord |
+| 01, 03 | Nytt företag, inbjudan och tappad inbjudan, inloggning, roller, tvåstegsverifiering, glömt lösenord |
 | 02 | Nummer, anslutningar, produkt, pris och avtalsmall |
 | 04–06 | Kunder, listor, filimport, team |
 | 07 | Kontroller av inställningar och anslutningar |
 | 08–09 | Ringa, inkommande samtal, efterarbete, ringlistor, återkomster |
 | 10–13 | Avtal: skicka, svara, påminna, förlänga, avbryta, SMS, kvitton, underskrift av PDF |
-| 14 | Fria SMS och mejl, STOPP, leverantörsfel |
-| 15 | Automationer, webhookar, API-nycklar, API |
+| 14 | Fria SMS och mejl, STOPP, avvisade och oklara SMS |
+| 15 | Automationer, webhookar (även in i interna nät), API-nycklar, API |
 | 16 | Registerutdrag, radering, juridisk spärr, NIX |
 | 17 | Centrala listor, pausade företag |
 | 18 | Varje sida för varje roll |

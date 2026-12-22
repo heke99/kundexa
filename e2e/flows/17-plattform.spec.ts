@@ -9,7 +9,6 @@ import { world } from "../support/world";
 test.describe.configure({ mode: "parallel" });
 
 test("plattformsägaren ser plattformssidan direkt efter inloggning", async ({ page }) => {
-  knownIssue("KF-01");
   await signIn(page, world.platformOwner.email);
   await expect(page).toHaveURL(/\/app\/platform/);
   await expect(page.getByRole("heading", { name: "Plattformsadministration" })).toBeVisible({ timeout: 5_000 });

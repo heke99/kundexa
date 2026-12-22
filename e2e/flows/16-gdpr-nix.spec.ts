@@ -1,8 +1,7 @@
 // Kundens rättigheter och NIX: det som måste fungera även om ingen tittar.
 import { insertCustomers, type Customer } from "../support/forms";
-import { knownIssue } from "../support/known-issues";
+import { readFile } from "node:fs/promises";
 import { asUser, cronUntil, db, must, nextProviderAnswer, providerRequests, randomPhone, unique } from "../support/services";
-import { readStack } from "../support/settings.mjs";
 import { expect, test, type Page } from "../support/test";
 import { card, expectMessage } from "../support/ui";
 import { world } from "../support/world";
@@ -38,7 +37,8 @@ test("registerutdrag: kundens uppgifter samlas i en fil", async ({ as }) => {
   await row.getByRole("button", { name: "Skapa export" }).click();
   await expectMessage(page, "Integritetsexport skapad");
   const saved = await must(db.from("data_subject_requests").select("status,result_storage_path").eq("customer_id", customer.id).single());
-  expect(saved.status).toBe("completed");
+  // Klart är det först när kunden har fått filen.
+  expect(saved.status).toBe("processing");
   const file = await must(db.storage.from("compliance-exports").download(saved.result_storage_path));
   const text = await file.text();
   expect(text).toContain(customer.phone);
@@ -48,12 +48,22 @@ test("registerutdrag: kundens uppgifter samlas i en fil", async ({ as }) => {
 });
 
 test("registerutdraget går att ladda ner för den som ska lämna ut det", async ({ as }) => {
-  knownIssue("KF-16");
   const page = await as("a");
-  const row = await request(page, await person(world.a.id), "access");
+  const customer = await person(world.a.id);
+  const row = await request(page, customer, "access");
   await row.getByRole("button", { name: "Skapa export" }).click();
   await expectMessage(page, "Integritetsexport skapad");
-  await expect(row.getByRole("link").or(row.getByRole("button", { name: /Ladda ner|Hämta/ })).first()).toBeVisible({ timeout: 3_000 });
+  const downloading = page.waitForEvent("download");
+  await row.getByRole("link", { name: "Hämta export" }).click();
+  expect(await readFile(await (await downloading).path(), "utf8")).toContain(customer.phone);
+  const address = (await row.getByRole("link", { name: "Hämta export" }).getAttribute("href"))!;
+  expect((await (await as("b")).request.get(address)).status(), "ett annat företag når inte filen").toBe(404);
+  expect((await (await as("a", "sales")).request.get(address)).status(), "en säljare når inte filen").toBe(403);
+
+  await row.getByLabel("Exporten är överlämnad").check();
+  await row.getByRole("button", { name: "Bekräfta" }).click();
+  await expect(row.getByRole("button", { name: "Bekräfta" })).toHaveCount(0);
+  expect((await must(db.from("data_subject_requests").select("status").eq("customer_id", customer.id).single())).status).toBe("completed");
 });
 
 test("radering: personuppgifterna försvinner men numret förblir spärrat", async ({ as }) => {
@@ -74,7 +84,6 @@ test("radering: personuppgifterna försvinner men numret förblir spärrat", asy
 });
 
 test("en juridisk spärr stoppar raderingen tills den släpps", async ({ as }) => {
-  if (readStack().migrations === "supabase/migrations") knownIssue("KF-24");
   const page = await as("a");
   const customer = await person(world.a.id);
   await page.goto("/app/compliance");

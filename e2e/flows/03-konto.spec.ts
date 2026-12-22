@@ -1,12 +1,12 @@
 // Det som händer efter registreringen: tappat mejl, glömt lösenord och
 // tvåstegsinloggning.
 import { randomUUID } from "node:crypto";
-import { knownIssue } from "../support/known-issues";
 import { saveSecret, totp } from "../support/mfa";
 import { db, firstLink, mailTo, must } from "../support/services";
 import { readStack } from "../support/settings.mjs";
 import { expect, test, type Page } from "../support/test";
-import { acceptInvitation, card, enterPassword, expectMessage } from "../support/ui";
+import { createClient } from "@supabase/supabase-js";
+import { PASSWORD, acceptInvitation, card, enterPassword, expectMessage, passMfa, signIn } from "../support/ui";
 import { world } from "../support/world";
 
 async function invite(page: Page, email: string, firstName: string) {
@@ -20,30 +20,87 @@ async function invite(page: Page, email: string, firstName: string) {
   await expect(page.locator(".notice, .form-error").first()).toBeVisible();
 }
 
+/** Mejlet kom aldrig fram. */
+async function loseMail(email: string) {
+  await fetch(`${readStack().mailUrl}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`, { method: "DELETE" });
+}
+
+async function resend(page: Page, email: string) {
+  await page.goto("/app/users");
+  await page.locator(".activity-line", { hasText: email }).first().getByRole("button", { name: "Skicka inbjudan igen" }).click();
+}
+
+/** Koden i mejlet och ett nytt lösenord, på den sida som mejlet leder till. */
+async function chooseWithCode(page: Page, email: string, password: string) {
+  const code = />(\d{6})</.exec((await mailTo(email, "Återställ ditt Kundexa-lösenord")).HTML)?.[1];
+  expect(code, "mejlet visar en sexsiffrig kod").toBeTruthy();
+  await page.goto("/reset-password");
+  await page.getByLabel("E-post").fill(email);
+  await page.getByLabel("Engångskod").fill(code!);
+  await page.getByLabel("Nytt lösenord").fill(password);
+  await page.getByLabel("Bekräfta lösenord").fill(password);
+  await page.getByRole("button", { name: "Ändra lösenord" }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
+
 test("den som tappat bort sin inbjudan kan få en ny", async ({ as, anonymous }) => {
-  knownIssue("KF-02");
   const email = `borttappad.${randomUUID().slice(0, 8)}@e2e.test`;
   const owner = await as("a");
   await invite(owner, email, "Bo");
   await mailTo(email, "Du är inbjuden till Kundexa");
-  // Mejlet försvinner, eller länken hinner gå ut. Administratören bjuder in igen.
-  const { mailUrl } = readStack();
-  await fetch(`${mailUrl}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`, { method: "DELETE" });
+  // Mejlet försvinner, eller länken hinner gå ut. Administratören skickar igen.
+  await loseMail(email);
+  await resend(owner, email);
+  await expectMessage(owner, "En ny inbjudan har skickats");
+  const person = await anonymous();
+  await acceptInvitation(person, email);
+  await expect(person).toHaveURL(/\/app$/);
+});
+
+test("att bjuda in samma person en gång till i formuläret skickar också ett nytt mejl", async ({ as, anonymous }) => {
+  const email = `igen.${randomUUID().slice(0, 8)}@e2e.test`;
+  const owner = await as("a");
+  await invite(owner, email, "Bo");
+  await mailTo(email, "Du är inbjuden till Kundexa");
+  await loseMail(email);
   await invite(owner, email, "Bo");
   const person = await anonymous();
   await acceptInvitation(person, email);
   await expect(person).toHaveURL(/\/app$/);
 });
 
-test("den som glömt sitt lösenord kan återställa det", async ({ anonymous }) => {
-  knownIssue("KF-03");
+test("den som öppnat sin inbjudan men inte valt lösenord kommer in med en kod", async ({ as, anonymous }) => {
+  const email = `avbruten.${randomUUID().slice(0, 8)}@e2e.test`;
+  const owner = await as("a");
+  await invite(owner, email, "Bo");
+  const first = await anonymous();
+  await first.goto(firstLink((await mailTo(email, "Du är inbjuden till Kundexa")).HTML));
+  await expect(first).toHaveURL(/\/change-password/);
+  // Webbläsaren stängs. Länken är förbrukad.
+  await resend(owner, email);
+  await expectMessage(owner, "kod för att välja lösenord");
+  const person = await anonymous();
+  await chooseWithCode(person, email, PASSWORD);
+  await signIn(person, email);
+  await expect(person).toHaveURL(/\/app$/);
+});
+
+test("den som glömt sitt lösenord kan återställa det", async ({ as, anonymous }) => {
+  const email = `glomsk.${randomUUID().slice(0, 8)}@e2e.test`;
+  await invite(await as("a"), email, "Gun");
+  await acceptInvitation(await anonymous(), email);
   const page = await anonymous();
   await page.goto("/login");
-  await page.getByRole("link", { name: /glömt/i }).click({ timeout: 5_000 });
-  await page.getByLabel("E-post").fill(world.a.people.quality!.email);
-  await page.getByRole("button", { name: /skicka|återställ/i }).click();
-  await page.goto(firstLink((await mailTo(world.a.people.quality!.email, "Återställ ditt Kundexa-lösenord")).HTML));
-  await expect(page.getByLabel("Nytt lösenord", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /glömt/i }).click();
+  await page.getByLabel("E-post").fill(email);
+  await page.getByRole("button", { name: "Skicka engångskod" }).click();
+  await expectMessage(page, "Om kontot finns");
+  const chosen = "Ett-Nytt-Ord-2027!";
+  await chooseWithCode(page, email, chosen);
+  await enterPassword(page, email);
+  await expect(page.locator(".form-error"), "det gamla lösenordet gäller inte längre").toBeVisible();
+  await signIn(page, email, chosen);
+  await expect(page).toHaveURL(/\/app$/);
 });
 
 test.describe("tvåstegsinloggning", () => {
@@ -72,10 +129,17 @@ test.describe("tvåstegsinloggning", () => {
   });
 
   test("nästa inloggning kräver koden", async ({ anonymous }) => {
-    knownIssue("KF-04");
     const page = await anonymous();
     await enterPassword(page, email);
     await expect(page).not.toHaveURL(/\/login/);
     await expect(page.getByLabel("Engångskod")).toBeVisible({ timeout: 5_000 });
+    // Utan koden nås ingenting, varken sidorna eller databasen.
+    await page.goto("/app/customers");
+    await expect(page).toHaveURL(/\/mfa/);
+    const half = createClient(readStack().apiUrl, readStack().anonKey, { auth: { persistSession: false } });
+    await half.auth.signInWithPassword({ email, password: PASSWORD });
+    expect((await half.from("tenants").select("id")).data).toEqual([]);
+    await passMfa(page, email);
+    await expect(page).toHaveURL(/\/app$/);
   });
 });

@@ -14,7 +14,7 @@ export async function enterPassword(page: Page, email: string, password = PASSWO
 
 /**
  * Lägger till eller använder autentiseringsappen när Kundexa kräver det, och gör
- * ingenting annars. I dag krävs den aldrig (KF-04).
+ * ingenting annars: den krävs av administratörer och av alla som slagit på den.
  */
 export async function passMfa(page: Page, email: string) {
   const enroll = page.getByRole("button", { name: "Lägg till autentiseringsapp" });

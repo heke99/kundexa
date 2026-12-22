@@ -262,9 +262,9 @@ export async function switchTenant(form: FormData) {
 }
 
 const accessMailMessage: Record<"invite" | "password" | "none", (email: string) => string> = {
-  invite: (email) => `En ny inbjudan har skickats till ${email}. Den gäller i sju dagar och ersätter den gamla länken.`,
+  invite: (email) => `En ny inbjudan har skickats till ${email}. Länken i det gamla mejlet fungerar inte längre.`,
   password: (email) => `${email} har redan öppnat sin inbjudan men inte valt lösenord. Ett mejl med en kod för att välja lösenord har skickats.`,
-  none: (email) => `Inbjudan gäller i sju dagar till. ${email} har redan ett konto och loggar in med sitt vanliga lösenord, så inget mejl skickades.`,
+  none: (email) => `${email} har redan ett konto och loggar in med sitt vanliga lösenord, så inget mejl skickades.`,
 };
 
 /** Den som tappat mejlet eller vars länk gått ut får en ny. Roll, team och lösenord ändras inte. */

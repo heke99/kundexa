@@ -86,8 +86,6 @@ test("plattformsägaren skapas med repots kommando och kan logga in", async ({ p
 
   await signIn(page, world.platformOwner.email);
   await expect(page).toHaveURL(/\/app\/platform/);
-  // Omladdningen går runt KF-01, som har ett eget prov i 17-plattform.
-  await page.reload();
   await expect(page.getByRole("heading", { name: "Plattformsadministration" })).toBeVisible();
   await page.context().storageState({ path: stateFor("platform") });
 });

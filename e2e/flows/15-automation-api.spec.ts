@@ -2,11 +2,10 @@
 import { createHmac } from "node:crypto";
 import { contractRow, customerWithCall, deliveredEmail } from "../support/contracts";
 import { insertCustomers } from "../support/forms";
-import { knownIssue } from "../support/known-issues";
 import { cronUntil, db, must, nextProviderAnswer, providerRequests, unique, waitForProviderRequest } from "../support/services";
 import { urls } from "../support/settings.mjs";
 import { expect, test, type Page } from "../support/test";
-import { card, expectError } from "../support/ui";
+import { card, expectError, expectMessage } from "../support/ui";
 import { world } from "../support/world";
 
 test.describe.configure({ mode: "parallel" });
@@ -86,6 +85,28 @@ test("en webhook levereras signerad, och skickas igen när mottagaren var nere",
   await expect(page.getByText(secret), "hemligheten visas bara en gång").toHaveCount(0);
 });
 
+test("en webhook vars namn pekar in i ett internt nät levereras aldrig", async ({ as }) => {
+  const page = await as("b");
+  const host = `intern-${unique("nat").replace(" ", "-")}.kund.test`;
+  await page.goto("/app/webhooks");
+  const form = card(page, "Ny endpoint");
+  await form.getByLabel("Namn").fill(host);
+  await form.getByLabel("Publik HTTPS-URL").fill(`https://${host}/krok`);
+  await form.getByLabel("customer.created").check();
+  await form.getByRole("button", { name: "Skapa endpoint" }).click();
+  await expect(page.locator(".notice code", { hasText: "whsec_" })).toBeVisible();
+  const endpoint = await must(db.from("webhook_endpoints").select("id").eq("tenant_id", world.b.id).eq("name", host).single());
+  await insertCustomers(world.b.id, 1);
+  const deliveries = () => must(db.from("webhook_deliveries").select("id").eq("endpoint_id", endpoint.id));
+  await expect.poll(async () => (await deliveries()).length).toBe(1);
+  const [delivery] = await deliveries();
+  const job = () => must(db.from("outbox_jobs").select("attempts,last_error").eq("aggregate_id", delivery.id).single());
+  await cronUntil("process-outbox", async () => (await job()).attempts > 0 && Boolean((await job()).last_error), "Försöket nekas");
+  expect((await job()).last_error).toContain("webhook_private_network_forbidden");
+  expect(await providerRequests({ host })).toHaveLength(0);
+  await db.from("webhook_endpoints").update({ active: false }).eq("id", endpoint.id).throwOnError();
+});
+
 test("en webhook till en osäker eller intern adress avvisas", async ({ as }) => {
   const page = await as("b");
   for (const url of ["http://kund.test/krok", "https://127.0.0.1/krok", "https://192.168.1.10/krok"]) {
@@ -135,11 +156,18 @@ test.describe("API", () => {
   });
 
   test("en nyckel går att återkalla", async ({ as }) => {
-    knownIssue("KF-13");
     const page = await as("a");
-    await apiKey(page, ["customers:read"]);
+    const key = await apiKey(page, ["customers:read"]);
+    expect((await call("/customers", key)).status).toBe(200);
     await page.reload();
-    await expect(page.getByRole("button", { name: /Återkalla|Ta bort/ }).first()).toBeVisible({ timeout: 3_000 });
+    const row = page.getByRole("row").filter({ hasText: key.slice(0, 16) });
+    await expect(row).toContainText("Aktiv");
+    await row.getByText("Återkalla", { exact: true }).click();
+    await row.getByRole("button", { name: "Återkalla nyckeln" }).click();
+    await expectMessage(page, "Nyckeln är återkallad");
+    await expect(row).toContainText("Återkallad");
+    await expect(row.getByRole("button")).toHaveCount(0);
+    expect((await call("/customers", key)).status, "nyckeln fungerar inte längre").toBe(401);
   });
 
   test("ett avtal skapas och skickas via API:t, en gång per nyckel", async ({ as }) => {

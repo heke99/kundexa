@@ -107,7 +107,9 @@ createServer(async (request, response) => {
     return send(200, { rules: rules.length });
   }
 
-  const match = /^\/__external\/([^/]+)(\/.*)?$/.exec(url.pathname);
+  // Webhookar kommer med mottagarens riktiga Host, allt annat via omstyrt `fetch`.
+  const match = /^\/__external\/([^/]+)(\/.*)?$/.exec(url.pathname)
+    ?? (request.headers.host?.endsWith(".kund.test") ? [null, request.headers.host, url.pathname] : null);
   if (!match) return send(404, { error: "unknown_stub_path" });
   const [, host, path = "/"] = match;
   const rule = rules.find((entry) => entry.times > 0 && host.endsWith(entry.host)

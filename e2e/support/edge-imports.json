@@ -1,0 +1,3 @@
+{
+  "imports": { "node:dns/promises": "./edge-dns.mjs" }
+}
