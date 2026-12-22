@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-22 Release av steg 2 (pågår)
+
+Användaren svarade "Släpp steg 2". Migrationerna kördes en i taget. Den sista ställde en fråga som inte besvarades inom tidsgränsen och kördes inte om.
+
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
 Användaren svarade "Börja med steg 2". Allt gjordes på grenen. Produktionen lästes för versionslistan, rättigheter och antal, utan ändringar.

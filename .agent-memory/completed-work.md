@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-22 Release av steg 2 (pågår)
+
+24 av 25 migrationer och webben för steg 2 är i produktion och kontrollerade. Edge-funktionerna återstår.
+
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
 Steg 2 i planen är klart på grenen: PR #57 med rättningar, repots migrationer lika produktionens, och nio kända fel. E2e-sviten prövar nu även webhookarnas egen uppkoppling, att en webhook in i ett internt nät nekas, oklara svar från SMS-leverantören och en avbruten inbjudan.

@@ -1,5 +1,10 @@
 # Open blockers
 
+## 2026-12-22 Release av steg 2 (pågår)
+
+- `20261222060000` väntar på användarens svar på verktygets fråga. Därefter kan Edge-funktionerna bytas.
+- Mejlmallen för återställt lösenord i Supabase måste visa `{{ .Token }}` med sex siffror. Kan inte läsas härifrån.
+
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
 Före release av steg 2:

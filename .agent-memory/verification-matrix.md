@@ -1,5 +1,19 @@
 # Verification matrix
 
+## 2026-12-22 Release av steg 2 (pågår)
+
+| Kontroll | Resultat |
+|---|---|
+| Hash av varje körd migration mot repots fil | 24 av 24 lika |
+| Schema i produktionen mot testad databas | Lika i innebörd, se current-state |
+| `npm test` och `tsc` på `7d13b30`; `verify` i GitHub | PASS |
+| Vercel | READY på `7d13b30`, inga körfel senaste timmen |
+| `/api/health`, `/login`, `/app`, `/mfa` | 200, 200, till inloggning, till inloggning |
+| `/api/ready` | 503, enda orsak `emailWebhookVerified`, som före releasen. Alla sju arbetare friska |
+| Edge-funktioner | NOT RUN: väntar på `20261222060000` |
+| Inloggning med tvåstegskod i produktionen | NOT RUN: kräver administratörens app |
+| Riktigt samtal, SMS, mejl och underskrift | NOT RUN: kräver svenskt nummer och operatör |
+
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
 | Kontroll | Resultat |

@@ -1,5 +1,9 @@
 # Known failures
 
+## 2026-12-22 Release av steg 2 (pågår)
+
+- Ordningen databas, webb, Edge ger ett mellanläge när databasen inför ett krav som den gamla webben inte känner till. Nästa gång: låt webben först klara både gammal och ny databas, eller släpp dem direkt efter varandra.
+
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
 FIXED på grenen: KF-01, KF-02, KF-03, KF-04, KF-13, KF-15, KF-16, KF-19 och KF-24.

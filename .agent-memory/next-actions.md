@@ -1,5 +1,12 @@
 # Next actions
 
+## 2026-12-22 Release av steg 2 (pågår)
+
+1. Kör `20261222060000` med `apply_migration` när användaren har svarat. Kringgå inte frågan.
+2. Lägg till beviset i `scripts/lib/historical-migrations.json` (39 bevis, 40 versioner i `scripts/deployment-schema-tests.mjs`) och för `main` framåt.
+3. Starta `deploy-edge-functions` på `main` (`workflow_dispatch`; filen med bevisen startar den inte själv). Kontrollera versioner och livstecken.
+4. Därefter steg 3.
+
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
 1. Be användaren om klartecken för release av steg 2. Ordning: databas, webb (`main`), Edge-funktioner. Kontrollera mejlmallen för återställt lösenord först.

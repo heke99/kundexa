@@ -1,5 +1,14 @@
 # Current state
 
+## 2026-12-22 Release av steg 2 (pågår)
+
+Användaren gav klartecken. `main` är `7d13b30`.
+
+- Databas: 24 av 25 migrationer är införda, `20261116233000`–`20261222050000`. `20261222060000` återstår: verktyget kräver ett uttryckligt ja från användaren när något tas bort, och frågan fick inget svar. De fyra funktionerna den tar bort finns inte i produktionen, så den ändrar inget utom versionslistan.
+- Produktionens schema är jämfört med den databas som hela e2e-sviten kördes mot. Kolumner, villkor och rättigheter är identiska. Funktionerna skiljer bara i kommentarer och blanksteg, 59 SELECT-policyer bara i ordningen på OR-leden, och fem dubbla unika index saknas (motsvarande unika villkor finns). Steg 2 rör inte de indexen eller de kommentarerna.
+- Webb: live på `7d13b30`.
+- Edge-funktioner: INTE bytta. `deploy-edge-functions` stoppar med `database_migrations_required_before_edge_deploy:20261222060000`. De äldre versionerna kör vidare. Inhämtning och ParseHub fungerar inte förrän de är bytta, eftersom databasen har stängt de gamla anropen; inga sådana körningar väntade vid releasen.
+
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
 Klart på grenen `claude/optimistic-brahmagupta-e5jszi`. INTE infört i produktionen och inte i `main`.

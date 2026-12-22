@@ -1,5 +1,10 @@
 # Decisions
 
+## 2026-12-22 Release av steg 2 (pågår)
+
+- Webben släpptes innan databasens sista post och Edge-funktionerna var klara. Databasen kräver tvåstegskod av administratörer, och bara den nya webben leder dem till `/mfa`.
+- Kontrollen före Edge-bytet ändrades inte för att komma förbi den sista posten.
+
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
 - PostGIS tas bort (`20261117004000`), utan CASCADE. Ingen kolumn eller funktion använder det, och rättigheterna gick inte att stänga eftersom Supabase äger tabellen.
