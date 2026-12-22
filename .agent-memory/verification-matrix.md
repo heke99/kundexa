@@ -8,7 +8,9 @@
 | E2e från noll, `main`s migrationer (tidigare version av proven) | 150 PASS, 23 kända fel, 1 nytt: KF-24, därefter registrerat |
 | `types:verify`, `typecheck`, `typecheck:edge`, `test`, `openapi:verify`, `build` | PASS (Node 22.24.0) |
 | Riktigt samtal, SMS och mejl | NOT RUN: kräver svenskt nummer och operatör |
-| E2e mot PR #57 | NOT RUN |
+| E2e från en ny kopia av repot, produktionens schema, efter ändring av proven | 151 PASS, 23 kända fel, 0 nya |
+| E2e mot PR #57 med PostGIS-migrationens stopp avstängt | Löser sex kända fel. Nytt fel: SMS skickas inte igen efter leverantörsfel. Webhook- och exportproven behöver anpassas till PR:ens ändrade flöden |
+| Uppgradering från produktionens schema till PR #57, tom databas, PostGIS borttaget | PASS |
 | Produktion | Endast läsning. `/api/ready` 503, enda orsak `emailWebhookVerified` |
 
 ## 2026-10-15 Produktionsrelease verifierad

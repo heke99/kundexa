@@ -4,6 +4,8 @@
 
 Användaren bad om granskning av alla flöden och därefter om prov av allting. Sviten i `e2e/` byggdes och kördes från noll fyra gånger. De två första avslöjade ett ordningsberoende i proven och KF-24. Den tredje avslöjade två prov som ibland föll. Den fjärde var ren. Publicerat på grenen `claude/optimistic-brahmagupta-e5jszi`, ingen PR. Rapporten är lämnad till användaren utanför repot. Inga ändringar i applikationskod, migrationer eller produktion.
 
+Därefter bad användaren om en plan för alla fel. PR #57 provkördes i en separat kopia, uppgraderingsvägen från produktionens schema provades och rättningarna för KF-19 och KF-23 provades lokalt. Inget av det är infört i koden.
+
 ## 2026-10-15 Produktionsrelease verifierad
 
 Release avslutad tekniskt: PR55merged40e0c55, VercelREADY, health200, 8workersinkl.signinghealthy. Strictready503korrektcallbacksaknas. Web/Edgeconfigdigestmatchar. MainverifyPASS, autoEdgedeploy401invalidtoken; manuellaändradearbetareverifieradeACTIVE. Slutligaobservationsfiler/docs/releasesuppdaterade; ingenproduktaktivering, ingetkundutskick. FullskarpavtalsresaärännuNOTRUN.

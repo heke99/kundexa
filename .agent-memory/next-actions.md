@@ -2,11 +2,16 @@
 
 ## 2026-12-22 Granskning av alla flöden och e2e-svit
 
-1. Rätta KF-12 i `src/lib/signing/native-document.ts` (`wrap()` kodar text med radbrytning), KF-23 med ny migration (`register_external_manual_call` saknar `extensions` i `search_path`) och KF-19 med ny migration (`customers_scoped_select` anropar `can_access_customer_row` per rad).
-2. Rätta KF-04 och KF-13.
-3. Ta bort `knownIssue(...)` ur respektive prov när felet är rättat.
-4. Kör ett riktigt samtal, SMS och avtal till egna nummer när blockerarna är lösta.
-5. För ihop `main` med produktionens migrationer (KF-24). Återställ inte produktionen från `main` innan dess.
+Föreslagen ordning, väntar på användarens klartecken:
+
+1. Utan PR #57: KF-12 (`wrap()` i `src/lib/signing/native-document.ts` kodar text med radbrytning), KF-23 (ny migration: `register_external_manual_call` saknar `extensions` i `search_path`), KF-08, KF-10, KF-14 och KF-22.
+2. Ovanpå PR #57, när dess blockerare är lösta: KF-19, KF-13, KF-02 och det som PR:en själv löser. Ta med de fyra migrationerna från PR #54 som redan är körda i produktionen.
+3. KF-05, KF-06, KF-07, KF-09, KF-11, KF-17, KF-18, KF-20 och KF-21.
+4. Kör e2e-sviten i CI och rätta `supabase/config.toml` och standardrättigheterna.
+
+KF-19 ska lösas med mängdfrågor, inte ett undantag bara för chefsroller: då är säljare lika långsamma. Prövat lokalt på PR #57 med `private.my_team_ids()` och `private.my_list_customer_ids()` som underfrågor: säljarens startsida 7,8 till 0,5 s, och 115 personer såg samma kunder före och efter.
+
+Pröva en gren med rättningar med `E2E_FIXED=KF-xx`. Ta bort `knownIssue(...)` när felet är rättat. Kör ett riktigt samtal, SMS och avtal när blockerarna är lösta. Återställ inte produktionen från `main` innan migrationerna är ihopförda (KF-24).
 
 ## 2026-10-15 Produktionsrelease verifierad
 

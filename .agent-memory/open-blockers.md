@@ -11,6 +11,13 @@ Kräver användaren eller en operatör:
 - `SUPABASE_ACCESS_TOKEN` för workflow `deploy-edge-functions` har gått ut.
 - Riktigt samtal, SMS och mejl är inte provat.
 
+PR #57 kräver detta innan den kan tas in:
+
+- `20261117004000_audit_postgis_effective_acl.sql` stannar, eftersom `spatial_ref_sys` ägs av `supabase_admin`. Lokalt går den igenom om `drop extension postgis` körs först. Produktionen har inga geometrikolumner och appen använder inga PostGIS-funktioner.
+- Ett tillfälligt fel hos SMS-leverantören gör att SMS:et aldrig skickas igen (`sms_submission_requires_reconciliation`). På `main` skickas det igen.
+- KF-19 finns kvar; behörighetsregeln för kunder heter där `access_select_24ff9e0b`.
+- Tvåstegskoden krävs bara av administratörer, inte av andra som har slagit på den.
+
 ## 2026-10-15 Produktionsrelease verifierad
 
 Efterrelease: Resendwebhook måste registreras av behörigt appkonto via nya knappen och signerat callbackbevis behövs. AutomatiskGitHubEdge-deploy kräver förnyad SUPABASE_ACCESS_TOKEN (run38734397799 fail401, kördesinteomblint); aktuellprocess-outbox26/ingestion18/maintenance22 är manuelltACTIVE. ManagedPostGISACL fortfarande olöst pga supabase_admin-ägarskap, Authleakedpasswordskydd avstängt och6Sinchtransitiva highlarm kvar. Dessa är INTE gröna/fixade. Produkter/mallarärmedvetetinteaktiveringsuppgift; kommande kundavtal behöverfärdigmall.

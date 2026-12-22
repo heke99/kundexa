@@ -4,6 +4,7 @@
 
 - E2e-sviten körs mot lokal databas och simulerad leverantör, aldrig mot produktionen.
 - Kända fel hålls som prov som förväntas falla (`knownIssue`). När felet är rättat blir körningen röd tills markeringen tas bort, så att felet inte kan komma tillbaka obemärkt.
+- Förslag som väntar på användaren: PR #57 tas inte in som den är, och de mest akuta felen rättas först, utan den.
 - Granskningen ändrar ingen applikationskod. Rättningar görs som egna ändringar.
 
 ## 2026-10-15 Produktionsrelease verifierad

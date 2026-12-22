@@ -9,6 +9,8 @@ Granskad: `main` 18c75b2 och en lokal kopia av produktionens schema. Produktione
 - 24 kända fel, `KF-01`–`KF-24`, är numrerade i `e2e/support/known-issues.ts`. Vart och ett har ett prov som faller tills felet är rättat.
 - Allvarligast: KF-12 (PDF går inte att skriva under), KF-23 (manuella samtal kraschar), KF-19 (svarstiden växer med antalet kunder i hela databasen), KF-04 (tvåstegsverifiering utan verkan), KF-13 (API-nyckel kan inte återkallas).
 - Produktionens databas har åtta migrationer från PR #54 och #57 som inte finns i `main`. Skillnaden är farlig: med `main`s egna migrationer raderas en kund trots juridisk spärr (KF-24), i produktionens databas stoppas det.
+- PR #57 är provkörd: den löser KF-01, KF-03, KF-04 (för administratörer), KF-15, KF-16 och KF-24, men kan inte tas in som den är. Se `open-blockers.md`.
+- Plan för alla 24 fel är lämnad till användaren och väntar på klartecken. Ordningen står i `next-actions.md`.
 - Säkerhetsdetaljer som inte är rättade är lämnade till användaren utanför repot, eftersom repot är publikt.
 
 ## 2026-10-15 Produktionsrelease verifierad

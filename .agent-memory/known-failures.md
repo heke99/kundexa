@@ -29,6 +29,8 @@ Alla är OPEN och bevisade av prov i `e2e/flows/`.
 - KF-23: Registrera tidigare samtal kraschar alltid i databasen, så avtal kan bara grundas på samtal från webbtelefonen.
 - KF-24: En kund raderas trots juridisk spärr i `main`s migrationer; produktionens databas har rättningen.
 
+Rättat i sviten: den gick inte att starta på en ny kopia av repot, eftersom flödesfilerna läste `.tmp-e2e/world.json` innan registreringen hade skapat den.
+
 Fel utan prov: `supabase/config.toml` har `[auth.email] enable_signup = false`, vilket stänger av all inloggning med e-post om filen skickas till produktionen. Migrationerna räknar med Supabases gamla standardrättigheter och kan inte bygga ett nytt projekt.
 
 ## 2026-10-15 Produktionsrelease verifierad
