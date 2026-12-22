@@ -51,10 +51,19 @@ export type SmsProvider = {
   /**
    * Returnerar meddelandet om leverantören redan tagit emot det under samma
    * `clientReference`, annars null. Får aldrig matcha på ungefärlig tid eller
-   * innehåll: ett falskt ja markerar ett osänt avtal som skickat.
+   * innehåll: ett falskt ja markerar ett osänt avtal som skickat, och ett falskt
+   * nej skickar det två gånger. `submittedAt` är när vi började skicka, så att
+   * adaptern vet hur långt bakåt den måste leta.
    */
-  findSubmitted(clientReference: string): Promise<SmsSubmission | null>;
+  findSubmitted(clientReference: string, submittedAt: Date): Promise<SmsSubmission | null>;
 };
+
+/**
+ * Leverantören svarade nej: meddelandet togs inte emot och kan skickas igen utan
+ * risk för dubbletter. Alla andra fel (tidsgräns, tappad anslutning, 5xx) lämnar
+ * öppet om det nådde fram, och måste stämmas av med `findSubmitted` först.
+ */
+export class SmsRefused extends Error {}
 
 export type SmsProviderCredentials = {
   servicePlanId: string;
@@ -113,6 +122,7 @@ function sinchSmsProvider(credentials: SmsProviderCredentials): SmsProvider {
     id: "sinch",
     async send(request) {
       const response = await fetch(`${base}/batches`, {
+        signal: AbortSignal.timeout(30_000),
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -128,22 +138,31 @@ function sinchSmsProvider(credentials: SmsProviderCredentials): SmsProvider {
       if (!response.ok) {
         // 4xx utom 429 är vårt fel och kommer aldrig att lyckas vid omkörning.
         // Att låta det köra om i evighet döljer en felkonfigurerad avsändare.
-        const permanent = response.status >= 400 && response.status < 500 && response.status !== 429;
-        throw new Error(`${permanent ? "permanent_" : ""}sms_provider_${response.status}:${text.slice(0, 500)}`);
+        const refused = response.status >= 400 && response.status < 500;
+        const permanent = refused && response.status !== 429;
+        const message = `${permanent ? "permanent_" : ""}sms_provider_${response.status}:${text.slice(0, 500)}`;
+        throw refused ? new SmsRefused(message) : new Error(message);
       }
       const batch = JSON.parse(text) as Record<string, unknown>;
       if (!batch.id) throw new Error("sms_provider_response_without_id");
       return fromBatch(batch, request.body);
     },
-    async findSubmitted(clientReference) {
+    async findSubmitted(clientReference, submittedAt) {
       const url = new URL(`${base}/batches`);
       url.searchParams.set("client_reference", clientReference);
-      url.searchParams.set("page_size", "1");
-      const response = await fetch(url, { headers });
+      // Utan startdatum söker Sinch bara det senaste dygnet, och ett äldre
+      // meddelande ser ut att aldrig ha kommit fram.
+      url.searchParams.set("start_date", new Date(submittedAt.getTime() - 3600_000).toISOString());
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
       if (!response.ok) throw new Error(`sms_reconciliation_${response.status}`);
       const payload = await response.json() as { batches?: Array<Record<string, unknown>> };
-      const batch = payload.batches?.[0];
-      if (!batch?.id) return null;
+      if (!Array.isArray(payload.batches)) throw new Error("sms_reconciliation_response_invalid");
+      const batch = payload.batches.find((entry) => entry.client_reference === clientReference);
+      if (!batch?.id) {
+        // Träffar utan vår referens betyder att filtret inte gör det vi tror.
+        if (payload.batches.length) throw new Error("sms_reconciliation_reference_mismatch");
+        return null;
+      }
       return fromBatch(batch, String(batch.body ?? ""));
     },
   };

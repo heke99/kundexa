@@ -1,4 +1,14 @@
 begin;
+-- PostGIS is installed but has never been used: no geometry column, no function
+-- and no view depends on it. Hosted Supabase lets its own administrator own
+-- spatial_ref_sys, so the write privileges below cannot be revoked by us. Remove
+-- the unused extension instead. No CASCADE: if anything has started to depend on
+-- it, this stops here rather than taking that object along.
+do $$ begin
+ if exists(select 1 from pg_extension where extname='postgis') then
+  drop extension postgis;
+ end if;
+end $$;
 -- Must run as the actual object owner (or a provider-authorised administrator).
 -- REVOKE warnings do not constitute success: verify effective privileges below.
 do $$ declare f record; r text; privilege text;

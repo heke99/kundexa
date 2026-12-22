@@ -92,5 +92,55 @@
         "sha256": "8d2951e5b6dbc5f6e9e7d191585e4e6a33793390c4f3ac7ca4da76afc4e03286"
       }
     ]
+  },
+  {
+    "deployed_version": "20261117192103",
+    "statements_sha256": "539a7a41af96f1f430a0f250898645f6774b5d7b360f8f65c53436f4ce8f59cd",
+    "files": [
+      {
+        "name": "20261117012000_invitation_lookup_indexes.sql",
+        "sha256": "539a7a41af96f1f430a0f250898645f6774b5d7b360f8f65c53436f4ce8f59cd"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261117192114",
+    "statements_sha256": "f70d71b77af29909968d992646a66747cbcff6c510b1b304e3611623ea01c498",
+    "files": [
+      {
+        "name": "20261117007000_audit_worker_query_indexes.sql",
+        "sha256": "f70d71b77af29909968d992646a66747cbcff6c510b1b304e3611623ea01c498"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261117192808",
+    "statements_sha256": "2c8a922552dda82551baa8e616804a69bf2f711e18df9b29d7432d235ece9719",
+    "files": [
+      {
+        "name": "20261116213000_audit_access_hardening.sql",
+        "sha256": "2c8a922552dda82551baa8e616804a69bf2f711e18df9b29d7432d235ece9719"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261117192937",
+    "statements_sha256": "a89226492c12b7e052b4d12f6118e94ec0a9512fc3c8499f6b6c3dc8dbbe5f23",
+    "files": [
+      {
+        "name": "20261116223000_audit_lifecycle_hardening.sql",
+        "sha256": "a89226492c12b7e052b4d12f6118e94ec0a9512fc3c8499f6b6c3dc8dbbe5f23"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222154112",
+    "statements_sha256": "42be710e63a452c300bdab2343b8acacc18493447b8ac2293e581ae47c4951b0",
+    "files": [
+      {
+        "name": "20261222010000_external_manual_call_pgcrypto_path.sql",
+        "sha256": "4df2a8d6ba87199c7f792b13987a8e13166a146d20845f318097452a0bfe77e6"
+      }
+    ]
   }
 ]

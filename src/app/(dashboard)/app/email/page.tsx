@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Field, TextareaField } from "@/components/ui/form-field";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
+import { messageStatusText } from "@/lib/messages/delivery-text";
 import { CustomerSearchSelect, type CustomerSearchOption } from "@/components/customer-search-select";
 
 export default async function EmailPage({ searchParams }: { searchParams: Promise<{ customer?: string; error?: string }> }) {
@@ -23,7 +24,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
       .eq("id", params.customer).not("email", "is", null).maybeSingle()).data as CustomerSearchOption | null
     : null;
   const { data: messages } = await ok(supabase.from("email_messages")
-    .select("id,subject,to_addresses,status,created_at,customers(display_name)")
+    .select("id,subject,to_addresses,status,error_message,created_at,customers(display_name)")
     .order("created_at", { ascending: false }).limit(60));
 
   return <>
@@ -33,7 +34,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
       <Card><CardHeader><h2>Utskick</h2><Badge>{messages?.length ?? 0}</Badge></CardHeader><CardContent>
         {messages?.map((message) => {
           const customer = Array.isArray(message.customers) ? message.customers[0] : message.customers;
-          return <div className="activity-line" key={message.id}><span className="activity-dot"><Mail size={14} /></span><div><strong>{message.subject}</strong><p>{customer?.display_name ?? message.to_addresses.join(", ")}</p><small className="muted">{message.status}</small></div><time>{formatDate(message.created_at)}</time></div>;
+          return <div className="activity-line" key={message.id}><span className="activity-dot"><Mail size={14} /></span><div><strong>{message.subject}</strong><p>{customer?.display_name ?? message.to_addresses.join(", ")}</p><small className="muted">{messageStatusText(message.status, message.error_message)}</small></div><time>{formatDate(message.created_at)}</time></div>;
         })}
       </CardContent></Card>
       {maySend ? <Card><CardHeader><h2><Send size={16} /> Nytt e-postmeddelande</h2></CardHeader><CardContent>

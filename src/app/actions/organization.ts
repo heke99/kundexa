@@ -6,7 +6,9 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { getAppContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { provisionUser } from "@/lib/users/provision-user";
+import { sendAccessMail, type AccessMail } from "@/lib/users/supabase-auth-invite";
 
 const value = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 const checked = (form: FormData, key: string) => form.get(key) === "on";
@@ -99,9 +101,11 @@ export async function createUser(form: FormData) {
 
   revalidatePath("/app/users");
   revalidatePath("/app/teams");
-  const resultMessage = provisioned.invited
+  const resultMessage = provisioned.mail === "invite"
     ? "Användaren skapades och Supabase skickade aktiveringsmailet via Invite User-mallen."
-    : "Det befintliga Kundexa-kontot lades till utan att lösenord eller Auth-mail ändrades.";
+    : provisioned.mail === "password"
+      ? "Användaren skapades. Personen hade öppnat en tidigare inbjudan utan att välja lösenord och får nu en kod för att välja ett."
+      : "Det befintliga Kundexa-kontot lades till. Personen loggar in med sitt vanliga lösenord; inget mejl skickades.";
   redirect(`/app/users?message=${encodeURIComponent(resultMessage)}`);
 }
 
@@ -257,15 +261,50 @@ export async function switchTenant(form: FormData) {
   redirect("/app");
 }
 
-/** Renewal is separate from Auth email delivery; no credential or role changes. */
-export async function renewTenantInvitation(form: FormData) {
+const accessMailMessage: Record<"invite" | "password" | "none", (email: string) => string> = {
+  invite: (email) => `En ny inbjudan har skickats till ${email}. Den gäller i sju dagar och ersätter den gamla länken.`,
+  password: (email) => `${email} har redan öppnat sin inbjudan men inte valt lösenord. Ett mejl med en kod för att välja lösenord har skickats.`,
+  none: (email) => `Inbjudan gäller i sju dagar till. ${email} har redan ett konto och loggar in med sitt vanliga lösenord, så inget mejl skickades.`,
+};
+
+/** Den som tappat mejlet eller vars länk gått ut får en ny. Roll, team och lösenord ändras inte. */
+export async function resendTenantInvitation(form: FormData) {
   const context = await getAppContext();
   if (!["owner", "admin"].includes(context.role)) redirect("/app/users?error=Tenantadmin krävs");
   const parsed = z.uuid().safeParse(value(form, "invitation_id"));
   if (!parsed.success) redirect("/app/users?error=Ogiltig inbjudan");
+  // Databasen avgör vem som får förnya vilken inbjudan. Först därefter läses
+  // adressen med servicerollen, alltid inom samma tenant.
   const supabase = await createClient();
   const { error } = await supabase.rpc("renew_tenant_invitation", { p_invitation_id: parsed.data });
   if (error) redirect(`/app/users?error=${errorText(error)}`);
+  const admin = createAdminClient();
+  let sent: { email: string; mail: AccessMail };
+  try {
+    const { data: invitation, error: invitationError } = await admin.from("tenant_invitations").select("email,invited_user_id")
+      .eq("tenant_id", context.tenantId).eq("id", parsed.data).single();
+    if (invitationError || !invitation?.invited_user_id) throw new Error("invitation_identity_missing");
+    const { data: allowed, error: limitError } = await admin.rpc("consume_rate_limit", {
+      p_tenant_id: context.tenantId, p_bucket: `invitation-mail:${parsed.data}`, p_limit: 5, p_window_seconds: 3600,
+    });
+    if (limitError || !allowed) throw new Error("invitation_mail_rate_limited");
+    const { data: account, error: accountError } = await admin.auth.admin.getUserById(invitation.invited_user_id);
+    if (accountError || !account.user) throw accountError ?? new Error("auth_user_missing");
+    const mail = await sendAccessMail(account.user, String(account.user.user_metadata?.full_name ?? ""));
+    sent = { email: String(invitation.email), mail };
+    if (mail) {
+      // Mejlet har gått. Ett fel här får inte säga att det inte gjorde det.
+      const { error: auditError } = await admin.from("audit_logs").insert({
+        tenant_id: context.tenantId, actor_user_id: context.userId, action: "tenant.invitation_resent",
+        entity_type: "tenant_invitation", entity_id: parsed.data, after_data: { mail },
+      });
+      if (auditError) console.error("tenant_invitation_resend_audit_failed", { code: auditError.code ?? "unknown" });
+    }
+  } catch (failure) {
+    console.warn("tenant_invitation_resend_failed", { message: failure instanceof Error ? failure.message : "unknown" });
+    revalidatePath("/app/users");
+    redirect(`/app/users?error=${encodeURIComponent("Mejlet kunde inte skickas. Vänta någon minut och försök igen.")}`);
+  }
   revalidatePath("/app/users");
-  redirect(`/app/users?message=${encodeURIComponent("Inbjudan gäller igen i sju dagar. Personen loggar in med sitt befintliga konto eller använder Glömt lösenord på inloggningssidan. Inget nytt mejl har skickats av den här åtgärden.")}`);
+  redirect(`/app/users?message=${encodeURIComponent(accessMailMessage[sent.mail ?? "none"](sent.email))}`);
 }

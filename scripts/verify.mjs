@@ -186,7 +186,7 @@ assert.doesNotMatch(outboxWorker, /voice_start/, "The outbox worker must not ret
 // Utskicket får inte känna leverantören. Den dagen porten kringgås är bytet dyrt igen.
 assert.doesNotMatch(outboxWorker, /sms\.api\.sinch\.com|xms\/v1/, "SMS delivery must go through the provider port, not a hard-coded endpoint");
 assert.match(outboxWorker, /smsProviderFor|getSmsProvider/, "SMS delivery must resolve its provider through the neutral port");
-assert.match(outboxWorker, /provider\.findSubmitted\(String\(sms\.id\)\)/, "A retry must look the message up by our own reference, never by approximate time and content");
+assert.match(outboxWorker, /provider\.findSubmitted\(String\(sms\.id\), submittedAt\)/, "A retry must look the message up by our own reference, never by approximate time and content");
 assert.doesNotMatch(outboxWorker, /increment_usage/, "Worker must not double-count usage after database reservation");
 assert.match(outboxWorker, /contract-confirmation\//, "Contract acceptance confirmations require stable business idempotency keys");
 assert.match(outboxWorker, /contract-signed\//, "Final signed-document confirmations require stable business idempotency keys");
@@ -270,6 +270,7 @@ assert.doesNotMatch(dialRoute, /callPhoneNumber|callouts\./, "The dial route mus
 assert.match(dialRoute, /provider_status,provider_outcome,provider_cause/, "Call APIs must expose technical provider state separately from CRM disposition");
 const smsPort = await readFile(join(root, "supabase/functions/_shared/sms-provider.ts"), "utf8");
 assert.match(smsPort, /client_reference: request\.clientReference/, "Our own reference must reach the provider, or a retry cannot find the message it already sent");
+assert.match(smsPort, /searchParams\.set\("start_date"/, "The provider searches one day back by default: an older message must not look unsent and go out twice");
 assert.match(smsPort, /delivery_report: "per_recipient"/, "Delivery reports must be requested, since a contract SMS without one is unverifiable");
 assert.match(smsPort, /permanent_sms_provider_not_configured/, "Missing credentials must be a permanent, named failure rather than a retry loop");
 assert.match(smsPort, /permanent_sms_provider_unknown/, "An unknown provider name must refuse rather than silently fall back to another account");

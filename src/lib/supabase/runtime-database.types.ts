@@ -214,6 +214,7 @@ type FunctionOverrides = {
   configure_inbound_number: { Args: {p_number_id:string;p_user_id:string|null;p_team_id:string|null;p_enabled:boolean}; Returns: undefined };
   search_call_history: {Args:{p_query?:string;p_from?:string;p_to?:string;p_limit?:number;p_offset?:number;p_platform?:boolean};Returns:Json};
   current_user_mfa_required: { Args: Record<string, never>; Returns: boolean };
+  revoke_api_key: { Args: { p_key_id: string }; Returns: string };
 };
 
 /**

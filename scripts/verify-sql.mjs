@@ -27,6 +27,7 @@ await db.exec(`
   create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb not null default '{}'::jsonb);
+  create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id), status text not null);
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid
   $$;
@@ -3622,8 +3623,8 @@ if (phantomTables.length > 0) {
   throw new Error(`database.types.ts declares tables no migration creates: ${phantomTables.join(", ")}`);
 }
 await (await import("./contract-security-sql-tests.mjs")).verifyContractSecurity(db);
-if (!nativeOnly) await (await import("./docuseal-sql-tests.mjs")).verifyDocusealSql(db);
-else console.log("Native-only production profile: retired remote DocuSeal bootstrap excluded; native role/token/document tests still run.");
+const retired = (await db.query("select proname from pg_proc where proname in ('reserve_docuseal_signing','claim_docuseal_submission','commit_docuseal_invitation','complete_docuseal_signing')")).rows;
+if (retired.length) throw new Error(`The remote signing service was never installed in production and must not exist here either: ${retired.map((row) => row.proname).join(", ")}`);
 await (await import("./native-signing-sql-tests.mjs")).verifyNativeSigningSql(db);
 await (await import("./postgis-privilege-sql-tests.mjs")).verifyPostgisExtentPrivileges(db);
 

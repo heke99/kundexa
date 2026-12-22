@@ -58,7 +58,7 @@ export async function createPlatformTenantAndInviteOwner(form: FormData) {
     redirect(`/app/platform?error=${message(finalized.error)}`);
   }
   revalidatePath("/app/platform");
-  redirect(`/app/platform?message=${encodeURIComponent(provisioned.invited ? "Tenant och ägare skapades. Supabase skickade aktiveringsmailet via Invite User-mallen." : "Tenant skapades och det befintliga Kundexa-kontot lades till som ägare utan credential-ändring.")}`);
+  redirect(`/app/platform?message=${encodeURIComponent(provisioned.mail ? "Tenant och ägare skapades. Supabase skickade aktiveringsmailet via Invite User-mallen." : "Tenant skapades och det befintliga Kundexa-kontot lades till som ägare utan credential-ändring.")}`);
 }
 
 export async function allocatePlatformList(form: FormData) {

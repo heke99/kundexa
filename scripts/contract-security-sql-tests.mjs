@@ -179,7 +179,7 @@ export async function verifyContractSecurity(db) {
     ];
     for (const invalid of invalidPdfs) await refused(insertPdfSql(invalid), 'pdf_template');
     await refused(insertPdfSql({ ...customPdf, fields: [{ ...customPdf.fields[0], type: 'signature' }] }), 'signature_field_cannot_be_prefilled');
-    await refused(`update public.contract_template_versions set signature_policy='{"method":"external_esign"}'::jsonb where id='${version}'`, 'approved_template_version_is_immutable');
+    await refused(`update public.contract_template_versions set signature_policy='{"method":"external_esign"}'::jsonb where id='${version}'`, 'approved_template_signature_policy_immutable');
     console.log('PDF SQL schema parity: valid approved configuration, cross-tenant source, null/nonnumeric geometry, strict properties, required flags, duplicate fields and approved method immutability verified.');
     await db.exec(`update public.tenants set status='suspended' where id='${t}'; set local role authenticated;`);
     const blocked = await db.query(`update public.customers set display_name='Suspended write' where id='${customer}' returning id`);

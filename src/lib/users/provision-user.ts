@@ -1,7 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { findAuthUserByEmail } from "@/lib/supabase/auth-admin-users";
-import { sendSupabaseAuthInvite } from "@/lib/users/supabase-auth-invite";
+import { sendAccessMail, sendSupabaseAuthInvite, type AccessMail } from "@/lib/users/supabase-auth-invite";
 
 export type ProvisionUserInput = {
   email: string;
@@ -13,7 +13,8 @@ export type ProvisionUserInput = {
 
 export type ProvisionUserResult = {
   user: User;
-  invited: boolean;
+  /** Vilket mejl personen fick, så att administratören får veta sanningen. */
+  mail: AccessMail;
 };
 
 function normalizeName(firstName: string, lastName: string) {
@@ -37,6 +38,7 @@ async function stageAuthProvisioning(invitationId: string, userId: string, creat
  * role and team authorization in tenant_memberships/team_members.
  *
  * Existing Auth users are reused and never have credentials changed by this flow.
+ * One who never got in gets a new mail: otherwise a lost invitation locks them out.
  * The legacy implementation used admin.auth.admin.createUser; new identities are now
  * created by Supabase's invitation flow so Auth also owns the outbound email/template.
  */
@@ -47,8 +49,9 @@ export async function provisionUser(input: ProvisionUserInput): Promise<Provisio
 
   const existing = await findAuthUserByEmail(email);
   if (existing) {
+    const mail = await sendAccessMail(existing, fullName);
     await stageAuthProvisioning(input.invitationId, existing.id, false);
-    return { user: existing, invited: false };
+    return { user: existing, mail };
   }
 
   let user: User;
@@ -60,7 +63,7 @@ export async function provisionUser(input: ProvisionUserInput): Promise<Provisio
     const concurrentUser = await findAuthUserByEmail(email);
     if (!concurrentUser) throw error;
     await stageAuthProvisioning(input.invitationId, concurrentUser.id, false);
-    return { user: concurrentUser, invited: false };
+    return { user: concurrentUser, mail: null };
   }
 
   const admin = createAdminClient();
@@ -71,5 +74,5 @@ export async function provisionUser(input: ProvisionUserInput): Promise<Provisio
   if (securityError) throw new Error(`security_state_provisioning_failed:${securityError.code ?? "unknown"}`);
 
   await stageAuthProvisioning(input.invitationId, user.id, true);
-  return { user, invited: true };
+  return { user, mail: "invite" };
 }

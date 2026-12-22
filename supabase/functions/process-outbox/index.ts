@@ -4,7 +4,7 @@ import { permanentResendFailure } from "../_shared/outbox-policy.ts";
 import { decryptJson } from "../_shared/crypto.ts";
 import { createEvidencePdf } from "../_shared/evidence-pdf.ts";
 import { inQuietHours, secondsUntilQuietHoursEnd } from "../_shared/reminder-time.ts";
-import { DEFAULT_SMS_PROVIDER, smsProviderFor, type SmsProviderCredentials } from "../_shared/sms-provider.ts";
+import { DEFAULT_SMS_PROVIDER, SmsRefused, smsProviderFor, type SmsProviderCredentials } from "../_shared/sms-provider.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -72,6 +72,7 @@ type Job = {
   aggregate_id: string | null;
   payload: Record<string, unknown>;
   attempts: number;
+  max_attempts: number;
   locked_by: string;
 };
 async function checked<T extends { error?: { message: string } | null }>(operation: PromiseLike<T>): Promise<T> {
@@ -220,6 +221,16 @@ async function getEmailConfig(tenantId: string) {
   return { apiKey, address, fromName, formattedFrom: `${fromName} <${address}>`, tenant, integrationId: data.id };
 }
 
+/** Så länge efter ett oklart svar som ett SMS måste saknas hos leverantören innan det skickas igen. */
+const SMS_ABSENT_AFTER_SECONDS = 15 * 60;
+
+async function releaseSms(job: Job, reason: "refused_by_provider" | "absent_at_provider", message: string) {
+  await checked(supabase.rpc("release_sms_submission", {
+    p_tenant_id: job.tenant_id, p_message_id: job.aggregate_id, p_job_id: job.id,
+    p_worker: job.locked_by, p_attempt: job.attempts, p_reason: reason, p_error: message,
+  }));
+}
+
 async function processSms(job: Job) {
   const { data: sms, error } = await supabase.from("sms_messages").select("*")
     .eq("tenant_id", job.tenant_id).eq("id", job.aggregate_id).single();
@@ -245,7 +256,9 @@ async function processSms(job: Job) {
   // markerade ett osänt avtal som skickat; en missad matchning skickade det två
   // gånger. Referensen gör frågan exakt.
   if (sms.status === "submitting") {
-    const reconciled = await provider.findSubmitted(String(sms.id));
+    const submittedAt = new Date(String((job.payload.sms_submission as { started_at?: string } | undefined)?.started_at ?? ""));
+    if (Number.isNaN(submittedAt.getTime())) throw new Error("sms_submission_requires_provider_reconciliation");
+    const reconciled = await provider.findSubmitted(String(sms.id), submittedAt);
     if (reconciled) {
       await checked(supabase.rpc("record_sms_submission", {
         p_tenant_id: job.tenant_id, p_message_id: sms.id, p_provider_message_id: reconciled.providerMessageId,
@@ -254,7 +267,20 @@ async function processSms(job: Job) {
       }));
       return;
     }
-    throw new Error("sms_submission_requires_provider_reconciliation");
+    // Att det inte syns än betyder inte att det inte kom fram. Först när
+    // leverantören haft gott om tid på sig skickas det igen.
+    const wait = SMS_ABSENT_AFTER_SECONDS - (Date.now() - submittedAt.getTime()) / 1000;
+    if (wait > 0) throw new RetryLater("sms_submission_awaiting_provider", Math.ceil(wait) + 5);
+    await releaseSms(job, "absent_at_provider", "sms_provider_never_received");
+  }
+
+  // Kunden kan ha sagt STOPP medan meddelandet låg i kön.
+  if (sms.customer_id) {
+    const { data: policy, error: policyError } = await supabase.rpc("evaluate_contact_policy_for_tenant", {
+      p_tenant_id: job.tenant_id, p_customer_id: sms.customer_id, p_channel: "sms", p_purpose: sms.purpose ?? "direct_marketing",
+    });
+    if (policyError || !policy) throw new Error(`sms_contact_policy_read_failed:${policyError?.code ?? "empty"}`);
+    if (policy.allowed !== true) throw new ContactBlocked(String(policy.reason ?? "contact_policy"));
   }
 
   const { data: number, error: numberError } = await supabase.from("phone_numbers").select("webhook_token_ciphertext")
@@ -280,6 +306,9 @@ async function processSms(job: Job) {
     body: prepared.body,
     clientReference: prepared.clientReference,
     deliveryCallbackUrl,
+  }).catch(async (error) => {
+    if (error instanceof SmsRefused && !error.message.startsWith("permanent_")) await releaseSms(job, "refused_by_provider", error.message);
+    throw error;
   });
   await checked(supabase.rpc("record_sms_submission", {
     p_tenant_id: job.tenant_id, p_message_id: sms.id, p_provider_message_id: submission.providerMessageId,
@@ -350,7 +379,8 @@ async function processEmail(job: Job) {
   const { data: tenantState, error: tenantStateError } = await supabase.from("tenants").select("status").eq("id", job.tenant_id).single();
   if (tenantStateError || !tenantState || !["active","trial"].includes(tenantState.status)) throw new Error("email_tenant_inactive");
   const { data: policy, error: policyError } = await supabase.rpc("evaluate_contact_policy_for_tenant", { p_tenant_id: job.tenant_id, p_customer_id: email.customer_id, p_channel: "email", p_purpose: email.purpose ?? "direct_marketing" });
-  if (policyError || !policy || policy.allowed !== true) throw new Error("email_current_contact_policy_denied");
+  if (policyError || !policy) throw new Error(`email_contact_policy_read_failed:${policyError?.code ?? "empty"}`);
+  if (policy.allowed !== true) throw new ContactBlocked(String(policy.reason ?? "contact_policy"));
   const config = await getEmailConfig(job.tenant_id);
   // A contract is issued by one of the tenant's legal entities, not by the tenant
   // as a whole. The customer must see the company that actually sent them the
@@ -418,6 +448,11 @@ async function processEmail(job: Job) {
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? character);
+}
+
+/** Kunden får inte kontaktas i den här kanalen. Nya försök ändrar inte det; meddelandet stoppas. */
+class ContactBlocked extends Error {
+  constructor(readonly reason: string) { super(`contact_blocked:${reason}`); }
 }
 
 /** Ett jobb som inte gick fel, bara kom för tidigt, och som vet när det ska försöka igen. */
@@ -1119,18 +1154,20 @@ Deno.serve(async (request) => {
       results.push({ id: job.id, status: "completed" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      const permanent = message.startsWith("permanent_");
+      const blocked = error instanceof ContactBlocked;
+      // Sista försöket är lika slutgiltigt som ett permanent fel. Utan det stod
+      // meddelandet kvar som "köat" fast ingen längre försökte skicka det.
+      const permanent = blocked || message.startsWith("permanent_") || job.attempts >= job.max_attempts;
       if (permanent) {
-        if (job.job_type === "email.send") {
-          await checked(supabase.from("email_messages").update({ status: "dead_letter", provider_status: "dead_letter", error_message: message.slice(0, 500) }).eq("tenant_id", job.tenant_id).eq("id", job.aggregate_id));
-          await checked(supabase.from("contract_deliveries").update({ status: "dead_letter", provider_status: "dead_letter", failure_code: "permanent_error", failure_message: message.slice(0, 500) }).eq("tenant_id", job.tenant_id).eq("email_message_id", job.aggregate_id));
-        }
-        if (job.job_type === "sms.send") {
-          await checked(supabase.from("sms_messages").update({ status: "dead_letter", error_message: message.slice(0, 500) }).eq("tenant_id", job.tenant_id).eq("id", job.aggregate_id));
-          await checked(supabase.from("contract_deliveries").update({ status: "dead_letter", provider_status: "dead_letter", failure_code: "permanent_error", failure_message: message.slice(0, 500) }).eq("tenant_id", job.tenant_id).eq("sms_message_id", job.aggregate_id));
+        if (job.job_type === "email.send" || job.job_type === "sms.send") {
+          await checked(supabase.rpc("close_undelivered_message", {
+            p_tenant_id: job.tenant_id, p_message_id: job.aggregate_id, p_channel: job.job_type === "sms.send" ? "sms" : "email",
+            p_job_id: job.id, p_worker: worker, p_status: blocked ? "cancelled" : "dead_letter", p_reason: message,
+          }));
         }
         if (job.job_type === "contract.reminder.dispatch") await checked(supabase.from("contract_reminders").update({ status: "failed", cancel_reason: message.slice(0, 200) }).eq("tenant_id", job.tenant_id).eq("id", job.aggregate_id));
-        await checked(supabase.rpc("finish_outbox_job", { p_job_id: job.id, p_worker: worker, p_outcome: "dead_letter", p_error: message }));
+        // Ett stoppat utskick är inget fel som någon ska åtgärda.
+        await checked(supabase.rpc("finish_outbox_job", { p_job_id: job.id, p_worker: worker, p_outcome: blocked ? "completed" : "dead_letter", p_error: message }));
       } else {
         await checked(supabase.rpc("finish_outbox_job", {
           p_job_id: job.id, p_worker: worker, p_outcome: "failed",
@@ -1138,7 +1175,7 @@ Deno.serve(async (request) => {
           p_delay_seconds: error instanceof RetryLater ? error.delaySeconds : Math.min(3600, 2 ** Math.min(job.attempts, 10) * 15),
         }));
       }
-      results.push({ id: job.id, status: permanent ? "dead_letter" : "failed", error: message });
+      results.push({ id: job.id, status: blocked ? "stopped" : permanent ? "dead_letter" : "failed", error: message });
     } finally {
       clearInterval(heartbeat);
     }

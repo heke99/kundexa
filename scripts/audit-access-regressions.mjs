@@ -17,6 +17,7 @@ await db.exec(`
   create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb not null default '{}'::jsonb);
+  create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id), status text not null);
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid
   $$;
@@ -205,6 +206,36 @@ await db.query("update public.outbox_jobs set locked_by='successor',attempts=3 w
 await db.exec('set role service_role;');
 await denied("select public.prepare_sms_submission($1,$2,$3,'successor',3)",[T,fencedSms,fencedJob]);
 console.log('PASS: SMS fence rejects stale attempt, repeated submission and successor replay of uncertain effect.');
+{
+  const release=(worker,attempt,reason,tenant=T)=>["select public.release_sms_submission($1,$2,$3,$4,$5,$6,'fixture')",[tenant,fencedSms,fencedJob,worker,attempt,reason]];
+  // The fixture's service_role may call the functions but not read the tables.
+  const owner=async(sql,params)=>{await db.exec('reset role;');const result=await db.query(sql,params);await db.exec('set role service_role;');return result.rows[0];};
+  const started=async(interval,worker='successor',attempt=3)=>{await db.exec('reset role;');await db.query("update public.outbox_jobs set payload=payload||jsonb_build_object('sms_submission',jsonb_build_object('started_at',now()-$2::interval,'worker',$3::text,'attempt',$4::integer)) where id=$1",[fencedJob,interval,worker,attempt]);await db.query("update public.sms_messages set status='submitting' where id=$1",[fencedSms]);await db.exec('set role service_role;');};
+  await started('1 minute','current-worker',2);
+  await denied(...release('successor',3,'refused_by_provider')); // another attempt got the answer
+  await denied(...release('successor',3,'absent_at_provider'));  // too early to call it absent
+  await denied(...release('successor',3,'because'));
+  await started('4 days');await denied(...release('successor',3,'absent_at_provider')); // outside the search window
+  await started('16 minutes');
+  await denied(...release('old-worker',3,'absent_at_provider'));
+  await denied(...release('successor',3,'absent_at_provider',B)); // wrong tenant
+  await db.query(...release('successor',3,'absent_at_provider'));
+  let row=await owner('select s.status,j.payload from public.sms_messages s join public.outbox_jobs j on j.id=$2 where s.id=$1',[fencedSms,fencedJob]);
+  if(row.status!=='queued'||row.payload.sms_submission||row.payload.sms_released_submissions?.length!==1)throw Error('Absent SMS was not returned to the queue with its history');
+  await db.query("select public.prepare_sms_submission($1,$2,$3,'successor',3)",[T,fencedSms,fencedJob]);
+  await db.query(...release('successor',3,'refused_by_provider'));
+  await denied(...release('successor',3,'refused_by_provider')); // only once per submission
+  const close=(worker,status,tenant=T)=>["select public.close_undelivered_message($1,$2,'sms',$3,$4,$5,'contact_blocked:compliance_block') as closed",[tenant,fencedSms,fencedJob,worker,status]];
+  await denied(...close('old-worker','cancelled'));await denied(...close('successor','cancelled',B));await denied(...close('successor','delivered'));
+  if(!(await db.query(...close('successor','cancelled'))).rows[0].closed)throw Error('Stopped SMS was not closed');
+  row=await owner('select status,error_message from public.sms_messages where id=$1',[fencedSms]);
+  if(row.status!=='cancelled'||row.error_message!=='contact_blocked:compliance_block')throw Error('Stopped SMS does not say so');
+  await owner("update public.sms_messages set status='sent',provider_message_id='accepted-fixture' where id=$1",[fencedSms]);
+  if((await db.query(...close('successor','dead_letter'))).rows[0].closed)throw Error('An accepted SMS was marked as never sent');
+  await db.exec("reset role;set role authenticated;");
+  await denied(...release('successor',3,'absent_at_provider'));await denied(...close('successor','cancelled'));
+  console.log('PASS: SMS returns to the queue only after a refusal or a proven absence; a message that will not be sent says so; accepted messages, other tenants and stale workers are untouched.');
+}
 await db.exec('reset role;');
 // Storage metadata fixtures: omit unrelated ingestion/provider graph, not the retention implementation.
 await db.exec("set session_replication_role=replica;");
@@ -708,5 +739,63 @@ await db.exec(`create function pg_temp.fail_call_search_audit() returns trigger 
 await readinessDenied('select public.search_call_history($1,$2,$3,50,0,true)',histArgs,'call_search_audit_failed');
 await db.exec('reset role;drop trigger complaint_audit_probe on public.audit_logs;');
 console.log('PASS: complaint search by customer/national phone/seller/time, stable pagination, tenant/team isolation, MFA-gated platform access and fail-closed private audit.');
+
+{
+  // Revoking an API key: administrators in the own tenant only, once, for good.
+  const as=async(user,aal='aal2')=>db.exec(`reset role;select set_config('request.jwt.claim.sub','${user}',false),set_config('request.jwt.claim.aal','${aal}',false),set_config('request.jwt.claim.role','authenticated',false);set role authenticated;`);
+  const owner=async(sql,params)=>{await db.exec('reset role;');return (await db.query(sql,params)).rows;};
+  const key=(await owner("insert into public.api_keys(tenant_id,name,key_prefix,key_hash,scopes,created_by) values($1,'Fixture','kx_live_fixture','fixture-hash','{customers:read}',$2) returning id",[T,B]))[0].id;
+  const revoke='select public.revoke_api_key($1) as at';
+  await as(A);await rejectedAs(revoke,[key],'api_key_admin_required');
+  await as(V);await rejectedAs(revoke,[key],'api_key_admin_required');
+  await as(B2);await rejectedAs(revoke,[key],'api_key_not_found');
+  await as(B,'aal1');await rejectedAs(revoke,[key],'authentication_required');
+  await as(B);const first=(await db.query(revoke,[key])).rows[0].at;const second=(await db.query(revoke,[key])).rows[0].at;
+  if(!first||String(first)!==String(second))throw Error('A second revocation moved the time');
+  await db.exec('reset role;');await rejectedAs('update public.api_keys set revoked_at=null where id=$1',[key],'api_key_revocation_is_final');
+  await db.query('update public.api_keys set last_used_at=now() where id=$1',[key]);
+  if((await owner("select count(*)::int as n from public.audit_logs where action='api_key.revoked' and entity_id=$1::text",[key]))[0].n!==1)throw Error('Revocation audit is not exactly one row');
+  console.log('PASS: API key revocation is admin-only, tenant-bound, MFA-gated, audited once and final.');
+
+  // Two-step login binds everyone who has turned it on, and nobody who merely started.
+  const factor=(await owner("insert into auth.mfa_factors(user_id,status) values($1,'unverified') returning id",[V]))[0].id;
+  const context=async()=>(await db.query('select public.current_tenant_id() as tenant,public.current_user_mfa_required() as required,(select count(*)::int from public.products) as products')).rows[0];
+  await as(V,'aal1');let seen=await context();if(seen.tenant!==T||seen.required)throw Error('An unfinished enrolment locked the user out');
+  await owner("update auth.mfa_factors set status='verified' where id=$1",[factor]);
+  await as(V,'aal1');seen=await context();if(seen.tenant!==null||!seen.required||seen.products!==0)throw Error('Enrolled viewer passed without the code');
+  await as(V);seen=await context();if(seen.tenant!==T)throw Error('Enrolled viewer was refused after the code');
+  await owner('delete from auth.mfa_factors where id=$1',[factor]);
+  const unguarded=await owner("select c.relname from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and not c.relispartition and (not c.relrowsecurity or not exists(select 1 from pg_policies p where p.schemaname='public' and p.tablename=c.relname and p.policyname='mfa_session_guard' and p.permissive='RESTRICTIVE')) and c.relname not in ('spatial_ref_sys','audit_policy_fixture')");
+  if(unguarded.length)throw Error(`Tables without the two-step guard: ${unguarded.map(row=>row.relname).join(', ')}`);
+  console.log('PASS: two-step login is asked of everyone who enabled it; every public table carries the guard.');
+
+  // The fast customer policy must show exactly what the canonical row rule allows.
+  const seller='40000000-0000-4000-8000-0000000000f1',paused='40000000-0000-4000-8000-0000000000f2';
+  const sellerTeam='40000000-0000-4000-8000-0000000000f3',pausedTeam='40000000-0000-4000-8000-0000000000f4';
+  await db.exec(`reset role;begin;insert into auth.users(id,email) values('${seller}','visible-seller@example.test'),('${paused}','paused-seller@example.test');
+    insert into public.teams(id,tenant_id,name) values('${sellerTeam}','${T}','Visibility seller'),('${pausedTeam}','${T}','Visibility paused');
+    insert into public.tenant_memberships(tenant_id,user_id,role,status,joined_at,primary_team_id) values('${T}','${seller}','sales','active',now(),'${sellerTeam}'),('${T}','${paused}','sales','active',now(),'${pausedTeam}');
+    insert into public.team_members(tenant_id,team_id,user_id,role,is_primary,assignment_paused) values('${T}','${sellerTeam}','${seller}','member',true,false),('${T}','${pausedTeam}','${paused}','member',true,true);
+    update public.profiles set active_tenant_id='${T}' where id in ('${seller}','${paused}');commit;`);
+  const customer=async(name,columns={},tenant=T)=>(await owner(`insert into public.customers(tenant_id,customer_type,display_name,assigned_user_id,created_by,assigned_team_id) values($1,'company',$2,$3,$4,$5) returning id`,[tenant,name,columns.assigned??null,columns.creator??null,columns.team??null]))[0].id;
+  const visible={own:await customer('Vis own',{assigned:seller}),created:await customer('Vis created',{creator:seller}),team:await customer('Vis team',{team:sellerTeam}),list:await customer('Vis list')};
+  const hidden={other:await customer('Vis other'),otherTeam:await customer('Vis paused team',{team:pausedTeam}),ended:await customer('Vis paused list'),foreign:await customer('Vis foreign',{},isolatedTenant)};
+  const list=async(status,member)=>{const id=(await owner("insert into public.customer_lists(tenant_id,name,status) values($1,$2,$3) returning id",[T,`Visibility ${status}`,status]))[0].id;await owner('insert into public.customer_list_members(tenant_id,list_id,customer_id) values($1,$2,$3)',[T,id,member]);await owner("insert into public.customer_list_seller_assignments(tenant_id,list_id,user_id,status) values($1,$2,$3,'active')",[T,id,seller]);};
+  await list('active',visible.list);await list('paused',hidden.ended);
+  const ids=rows=>rows.map(row=>row.id).sort().join();
+  await owner('grant select,insert on public.customers to authenticated');
+  for(const user of [seller,paused,A,V,B,B2]){
+    await as(user);await db.exec('reset role;');
+    const expected=(await db.query('select c.id from public.customers c where public.can_access_customer_row(c.id,c.tenant_id,c.assigned_user_id,c.created_by,c.assigned_team_id)')).rows;
+    await as(user);const actual=(await db.query('select id from public.customers')).rows;
+    if(ids(actual)!==ids(expected))throw Error(`Customer policy differs from the canonical rule for ${user}: ${actual.length} vs ${expected.length}`);
+    if(user===seller&&(Object.values(visible).some(id=>!actual.some(row=>row.id===id))||Object.values(hidden).some(id=>actual.some(row=>row.id===id))))throw Error('Seller sees the wrong customers');
+    if(user===paused&&actual.length)throw Error('Paused seller sees customers');
+  }
+  await as(seller,'aal2');await db.query("insert into public.customers(tenant_id,customer_type,display_name,assigned_user_id,created_by) values($1,'company','Vis new',$2,$2) returning id",[T,seller]);
+  await rejectedAs('select private.tenant_context_before_mfa()',[],'permission denied');
+  await db.exec('reset role;');
+  console.log('PASS: customer policy equals the canonical rule for seller, paused seller, team lead, viewer, owner and another tenant.');
+}
 
 await db.close();
