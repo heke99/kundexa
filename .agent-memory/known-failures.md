@@ -1,5 +1,14 @@
 # Known failures
 
+## 2026-12-22 Importer samtidigt, stora filer och radering
+
+- RÄTTAT: två importer med samma kunder i olika ordning låste varandra, och den ena märktes som misslyckad.
+- RÄTTAT: två importer eller två utdelningar med samma nya kunder i samma ögonblick skapade dubbletter.
+- RÄTTAT: en import över cirka 1 000 rader blev aldrig klar, för att inloggade anrop avbryts efter åtta sekunder.
+- RÄTTAT: "Säker rollback" tog aldrig bort importerade kontaktpersoner. Databasen försökte tömma `tenant_id` på raden som pekade dit.
+- RÄTTAT: samma fel stoppade radering enligt GDPR för kunder med importerad kontaktperson och kunder som ringts upp från en lista.
+- RÄTTAT: en automatisk import från ParseHub med varningar genomfördes, men körningen märktes som misslyckad.
+
 ## 2026-12-22 Steg 3 och 4 live
 
 - RÄTTAT: `[auth.email] enable_signup = false` stängde av all inloggning med e-post, och `site_url` hade pekat inbjudningar mot localhost, om filen skickats till produktionen.

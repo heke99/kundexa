@@ -1,5 +1,14 @@
 # Current state
 
+## 2026-12-22 Importer samtidigt, stora filer och radering
+
+Användaren bad om prov av två samtidiga importer. Provet visade sex fel, som är rättade och live.
+
+- `20261222100000_bulk_customer_work_takes_turns.sql` (registrerad som `20261222205006`): arbete med många kunder turas om inom företaget, gränsen för de anropen är 55 sekunder och katalogdelen skriver allt för en rad i en fråga.
+- `20261222110000_removing_a_row_keeps_its_company.sql` (registrerad som `20261222205119`): 54 främmande nycklar tömmer bara den kolumn som pekar på den borttagna raden, aldrig `tenant_id`.
+- Appen tar emot högst 5 000 rader per fil, tidigare 10 000. Sidor och routen som startar arbetet får hålla på i 60 sekunder.
+- Den som får vänta mer än 20 sekunder på en annan import får veta det, och importen ligger kvar orörd.
+
 ## 2026-12-22 Steg 3 och 4 live
 
 Hela planen från granskningen är införd. Steg 3 och steg 4 är i produktionen.

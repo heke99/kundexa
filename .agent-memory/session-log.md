@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-22 Importer samtidigt, stora filer och radering
+
+Användaren bad om prov och rättning av samtidiga importer. Krocken och dubbletterna gick att få fram direkt. När filerna gjordes större visade det sig att importer över cirka 1 000 rader aldrig blev klara, och när en import skulle tas tillbaka att kontaktpersonerna låg kvar. Samma orsak stoppade radering enligt GDPR. Två migrationer, databasen först och sedan webb och `parsehub-worker`.
+
 ## 2026-12-22 Steg 3 och 4 live
 
 Steg 3 släpptes: databasen först, sedan webb och `process-outbox`. Därefter byggdes steg 4: e2e på GitHub, `config.toml`, standardrättigheterna och adresserna i dokumenten. När sviten kördes mot den nybyggda databasen låste sig alla anslutningar. Orsaken fanns i produktionens kod och rättades före releasen.

@@ -1,5 +1,24 @@
 # Verification matrix
 
+## 2026-12-22 Importer samtidigt, stora filer och radering
+
+| Kontroll | Resultat |
+|---|---|
+| Fyra filer med samma 50 nya kunder i samma ögonblick | Före: 51 kunder. Efter: 50 |
+| Två filer i omvänd ordning i samma ögonblick | Före: en misslyckades. Efter: båda klara |
+| 4 500 fulla rader genom API:t som inloggad ägare | 15,8 s |
+| 2 000 rader in och tillbaka i webbläsaren | 4 000 ändringar återställda, 0 överhoppade |
+| Ny och gammal katalogdel på samma 140 rader | 2 582 rader identiska |
+| Sex samtidiga försök att skapa samma företag | Ett företag, inga fel |
+| Radering av importerad och uppringd kund i webbläsaren | PASS. Före: databasen nekade |
+| Hash och funktioner i produktionen mot repot | Lika: båda hasharna, 13 funktioner och alla 487 främmande nycklar |
+| Hela e2e-sviten lokalt | 184 av 184. Det nya provet väntade först på fel sorts ruta, rättades och kördes om för sig |
+| Hela e2e-sviten på GitHub | 184 PASS (körning 51166929164) |
+| `npm test`, `tsc`, `typecheck:edge`, `verify-sql.mjs`, `verify.mjs`, bygge | PASS |
+| Import i produktionen | NOT RUN: kräver en inloggad person och en riktig fil |
+| Automatisk import från ParseHub mot den riktiga tjänsten | NOT RUN: inget konto anslutet |
+| Riktigt samtal, SMS, mejl och underskrift | NOT RUN: kräver svenskt nummer och operatör |
+
 ## 2026-12-22 Steg 3 och 4 live
 
 | Kontroll | Resultat |

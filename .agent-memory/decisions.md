@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-22 Importer samtidigt, stora filer och radering
+
+- Arbete med många kunder tar `private.wait_for_customer_batch_turn(tenant)` före alla radlås. Nya funktioner som skapar eller ändrar många kunder ska göra detsamma. `scripts/audit-access-regressions.mjs` vaktar de sex som finns.
+- 5 000 rader per fil. API:t avbryter alltid efter 60 sekunder, en rad tar högst cirka 3,5 ms lokalt och produktionen räknar cirka 1,7 gånger långsammare.
+- Främmande nyckel `(tenant_id, x)` skrivs alltid `on delete set null (x)`. Samma kontroll vaktar det.
+- `ANALYZE` körs vid rad 200 i en import när tabellerna saknar statistik. Databasen behöll annars planer gjorda för tomma tabeller och läste hela tabeller för varje rad.
+
 ## 2026-12-22 Steg 3 och 4 live
 
 - Rättigheterna ligger i den första migrationen, före allt annat. De migrationer som följer räknar med dem och tar tillbaka det en roll inte ska ha.

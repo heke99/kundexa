@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-22 Importer samtidigt, stora filer och radering
+
+Importer samtidigt, stora filer, återställning av kontaktpersoner och radering enligt GDPR är rättade, provade i webbläsaren (`e2e/flows/20-stora-importer.spec.ts`) och i produktion.
+
 ## 2026-12-22 Steg 3 och 4 live
 
 Steg 3 och 4 är i produktion. Alla 23 fel från granskningen är rättade eller utgår, och proven körs automatiskt.

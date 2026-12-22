@@ -1,9 +1,9 @@
 # Next actions
 
-## 2026-12-22 Steg 3 och 4 live
+## 2026-12-22 Importer samtidigt, stora filer och radering
 
 1. När numret och adresserna finns: prova ett riktigt samtal, SMS, avtal med underskrift och ett reklammejl med avregistreringslänk.
-2. Låt en person logga in i produktionen och gå igenom återkomster, säljdagar och kundsökning.
+2. Låt en person logga in i produktionen och importera den första riktiga kundfilen.
 
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 

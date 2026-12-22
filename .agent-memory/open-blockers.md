@@ -1,8 +1,8 @@
 # Open blockers
 
-## 2026-12-22 Steg 3 och 4 live
+## 2026-12-22 Importer samtidigt, stora filer och radering
 
-- Oförändrat och väntar på användaren: svenskt nummer med nycklar i Sinch, företagens e-postadresser, kvittensknappen för Resend och frågan till Sinch om det gamla SMS-API:t.
+- Väntar på användaren: svenskt nummer med nycklar i Sinch, företagens e-postadresser, kvittensknappen för Resend, frågan till Sinch om det gamla SMS-API:t, avtalsmallen, virusskannern, privat repo och skydd mot läckta lösenord.
 - `/api/ready` är 503 bara för att kvitton från Resend inte är bekräftade.
 
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
