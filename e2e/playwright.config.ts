@@ -15,7 +15,7 @@ export default defineConfig({
   retries: 0,
   timeout: 90_000,
   expect: { timeout: 15_000 },
-  reporter: [["list"], ["json", { outputFile: path.join(workDir, "results.json") }]],
+  reporter: [["list"], ["./support/summary-reporter.ts"], ["json", { outputFile: path.join(workDir, "results.json") }]],
   use: {
     ...devices["Desktop Chrome"],
     viewport: { width: 1440, height: 900 },

@@ -1,8 +1,10 @@
 // Från samtalet till kundens svar.
-import { answer, contractRow, createDraft, customerWithCall, deliveredEmail, interestedCall, send, sentContract } from "../support/contracts";
+import { answer, contractRow, createDraft, customerWithCall, deliveredEmail, interestedCall, quietHours, send, sentContract } from "../support/contracts";
 import { insertCustomers, visible } from "../support/forms";
+import { knownIssue } from "../support/known-issues";
 import { Phone, providerEnded } from "../support/phone";
-import { asUser, cronUntil, db, must } from "../support/services";
+import { signedInSeller } from "../support/sellers";
+import { asUser, cron, cronUntil, db, must } from "../support/services";
 import { expect, test, type Page } from "../support/test";
 import { expectError, expectMessage } from "../support/ui";
 import { readWorld, type Person } from "../support/world";
@@ -130,6 +132,7 @@ test("en utgången länk går inte att acceptera, och svarsdatumet går att för
 });
 
 test("en påminnelse skickas en gång", async ({ seller: { page, person } }) => {
+  await quietHours(world.a.id, false);
   const { id } = await sentContract(page, person);
   await deliveredEmail(id);
   await page.goto(`/app/contracts/${id}`);
@@ -142,6 +145,80 @@ test("en påminnelse skickas en gång", async ({ seller: { page, person } }) => 
     const { data } = await db.from("contract_reminders").select("status").eq("contract_id", id).eq("kind", "manual");
     return data?.length === 1 && data[0].status === "sent";
   }, "Påminnelsen skickas");
+});
+
+test("en kund som inte svarat påminns automatiskt, men inte den som svarat", async ({ seller: { page, person }, anonymous }) => {
+  const [waiting, answered] = [await sentContract(page, person), await sentContract(page, person)];
+  await deliveredEmail(waiting.id);
+  const { link } = await deliveredEmail(answered.id);
+  await answer(await anonymous(), link, { name: "Karin Kund", decision: "Acceptera avtalet" });
+  const reminders = (id: string) => must(db.from("contract_reminders").select("id,status").eq("contract_id", id).eq("kind", "automatic").eq("channel", "email").order("scheduled_at"));
+  expect((await reminders(waiting.id)).length).toBeGreaterThan(0);
+  await cronUntil("process-outbox", async () => (await reminders(answered.id)).every((row) => row.status === "cancelled"), "Svaret stänger påminnelserna");
+  // Tiden går: den första påminnelsen blir aktuell.
+  await quietHours(world.a.id, false);
+  const [first] = await reminders(waiting.id);
+  await db.from("contract_reminders").update({ scheduled_at: new Date(Date.now() - 60_000).toISOString() }).eq("id", first.id).throwOnError();
+  await cronUntil("process-outbox", async () => (await must(db.from("contract_reminders").select("status").eq("id", first.id).single())).status === "sent", "Påminnelsen skickas");
+  expect(await must(db.from("email_messages").select("id").eq("contract_id", waiting.id))).toHaveLength(2);
+});
+
+test("en påminnelse som infaller på kvällen skickas nästa morgon", async ({ browser }) => {
+  knownIssue("KF-22");
+  const { page, person } = await signedInSeller(browser, "b");
+  const { id } = await sentContract(page, person, "email", "b");
+  await deliveredEmail(id);
+  await quietHours(world.b.id, true);
+  const reminder = await must(db.from("contract_reminders").select("id").eq("contract_id", id).eq("kind", "automatic").order("scheduled_at").limit(1).single());
+  await db.from("contract_reminders").update({ scheduled_at: new Date(Date.now() - 60_000).toISOString() }).eq("id", reminder.id).throwOnError();
+  // Natten 20–08: arbetaren försöker en gång i timmen.
+  const job = () => db.from("outbox_jobs").select("id,status,attempts").eq("aggregate_id", reminder.id).maybeSingle();
+  await cronUntil("process-outbox", async () => (await job()).data?.status === "failed", "Första försöket stoppas av tyst tid");
+  for (let hour = 1; hour < 12; hour += 1) {
+    const before = (await job()).data!;
+    if (before.status === "dead_letter") break;
+    await db.from("outbox_jobs").update({ available_at: new Date(Date.now() - 1_000).toISOString() }).eq("id", before.id).throwOnError();
+    await cronUntil("process-outbox", async () => (await job()).data!.attempts > before.attempts && (await job()).data!.status !== "processing", `Försök ${hour + 1}`);
+  }
+  await quietHours(world.b.id, false);
+  await db.from("outbox_jobs").update({ available_at: new Date(Date.now() - 1_000).toISOString() }).eq("aggregate_id", reminder.id).throwOnError();
+  await cron("process-outbox");
+  expect((await job()).data!.status, "jobbet lever kvar till morgonen").not.toBe("dead_letter");
+});
+
+test("säljaren kan inte ändra priset, inte ens genom att kringgå formuläret", async ({ seller: { page, person } }) => {
+  const { customer, callId } = await customerWithCall(person);
+  await page.goto(`/app/contracts/new?customer_id=${customer.id}&source_call_id=${callId}`);
+  await page.getByText("Fler val").click();
+  await expect(page.getByText("Pris, valuta och villkor hämtas från produktens godkända prisversion.")).toBeVisible();
+  await expect(page.getByLabel("Avtalsvärde")).toHaveCount(0);
+  await page.locator('select[name="product_id"]').selectOption(world.a.product!.id);
+  await page.locator('form:has(select[name="product_id"])').evaluate((form) => {
+    for (const [name, value] of [["contract_value", "1"], ["binding_months", "0"], ["special_terms", "Gratis"]]) {
+      const field = Object.assign(document.createElement("input"), { type: "hidden", name, value });
+      form.append(field);
+    }
+  });
+  await page.getByRole("button", { name: "Skapa avtalet och visa det" }).click();
+  await expectError(page, "Din roll får inte ändra produktens godkända p");
+  expect(await must(db.from("contracts").select("id").eq("customer_id", customer.id))).toHaveLength(0);
+});
+
+test("ett samtal utanför Kundexa registreras för hand och räcker för att skicka avtalet", async ({ seller: { page, person } }) => {
+  const [customer] = await insertCustomers(world.a.id, 1);
+  await db.from("customers").update({ assigned_user_id: person.userId }).eq("id", customer.id).throwOnError();
+  await page.goto(`/app/contracts/new?customer_id=${customer.id}`);
+  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Registrera granskningsbart samtal" }) });
+  await form.locator('select[name="disposition"]').selectOption({ index: 1 });
+  await form.locator('[name="note"]').fill("Kunden ringde upp från mobilen och vill ha avtalet.");
+  await form.locator('input[name="confirmed"]').check();
+  await form.getByRole("button", { name: "Registrera granskningsbart samtal" }).click();
+  await expect(page.getByText("Avtalsgrundande").first()).toBeVisible();
+  const call = await must(db.from("calls").select("id,status").eq("customer_id", customer.id).single());
+  expect(call.status).toBe("completed");
+  const id = await createDraft(page, { customerId: customer.id, callId: call.id });
+  await send(page, id, "email");
+  await deliveredEmail(id);
 });
 
 test("avbrutet avtal: länken slutar gälla och avtalet kan inte raderas", async ({ seller: { page, person }, as, anonymous }) => {

@@ -89,3 +89,10 @@ export async function answer(page: Page, link: string, input: { name: string; de
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: input.decision }).click();
 }
+
+/** Lägger den tysta tiden runt klockslaget just nu, eller långt ifrån det. */
+export async function quietHours(tenantId: string, now: boolean) {
+  const clock = (hours: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(Date.now() + hours * 3_600_000);
+  const [start, end] = now ? [clock(-1), clock(1)] : [clock(6), clock(7)];
+  await db.from("contract_reminder_policies").update({ quiet_hours_start: start, quiet_hours_end: end }).eq("tenant_id", tenantId).throwOnError();
+}

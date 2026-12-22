@@ -16,6 +16,16 @@ export const knownIssues = {
   "KF-10": "Ringknappen är aktiv innan webbtelefonen är registrerad; trycket ger bara ett meddelande",
   "KF-11": "En omfördelad återkomst visas som Okänd kund utan telefonnummer för den nya säljaren",
   "KF-12": "Ingen kund kan skriva under en PDF: servern avvisar varje ritad underskrift",
+  "KF-13": "En API-nyckel går inte att återkalla i appen: en läckt nyckel fortsätter att fungera",
+  "KF-14": "Fria mejl skickas utan svarsadress: kundens svar går till Kundexa i stället för företaget",
+  "KF-15": "En kund som svarar STOPP får ändå de SMS som redan ligger i kön",
+  "KF-16": "Ett registerutdrag skapas men går inte att ladda ner i appen: sidan visar bara en sökväg",
+  "KF-17": "När ett företag pausas fastnar användarna i en omdirigeringsslinga i stället för att få en förklaring",
+  "KF-18": "Den som nekas en sida hamnar på startsidan utan att få veta varför",
+  "KF-19": "Startsidan och kundlistan blir långsammare för varje kund och slutar svara vid ungefär 10 000, även för andra företag",
+  "KF-20": "Dela ut på plattformens listsida är täckt av återkallelseformuläret",
+  "KF-21": "Administration visar på/av-knappar som databasen alltid nekar",
+  "KF-22": "Avtal som skickas på kvällen får aldrig sin automatiska påminnelse: försöken tar slut under natten",
 } as const;
 
 export type KnownIssue = keyof typeof knownIssues;

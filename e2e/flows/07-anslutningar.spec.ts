@@ -1,6 +1,6 @@
 // Kontroller av företagets inställningar och anslutningar.
 import { knownIssue } from "../support/known-issues";
-import { db, must, nextProviderAnswer, randomPhone, sentEmail, waitForProviderRequest } from "../support/services";
+import { asUser, db, must, nextProviderAnswer, randomPhone, sentEmail, waitForProviderRequest } from "../support/services";
 import { expect, test } from "../support/test";
 import { card, expectError, expectMessage } from "../support/ui";
 import { readWorld } from "../support/world";
@@ -20,6 +20,23 @@ test("av/på-knapparna under Administration går att klicka på en bärbar dator
     return !(top === button || button.contains(top));
   }).length);
   expect(covered).toBe(0);
+});
+
+test("varje av/på-knapp under Administration går att använda", async ({ as }) => {
+  knownIssue("KF-21");
+  const page = await as("b");
+  await page.goto("/app/admin");
+  const shown = await card(page, "Funktionsspärrar").locator('input[name="feature_key"]').evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+  expect(shown.length).toBeGreaterThan(5);
+  const saved = await must(db.from("tenant_features").select("feature_key,enabled").eq("tenant_id", world.b.id));
+  // Samma anrop som knappen gör, men med nuvarande värde så att inget ändras.
+  const admin = await asUser(world.b.people.owner!);
+  const refused: string[] = [];
+  for (const key of shown) {
+    const { error } = await admin.rpc("set_tenant_feature", { p_feature_key: key, p_enabled: saved.find((row) => row.feature_key === key)!.enabled, p_configuration: {} });
+    if (error) refused.push(`${key}: ${error.message}`);
+  }
+  expect(refused).toEqual([]);
 });
 
 test("testmejlet når den som trycker, och ett fel från Resend visas i klartext", async ({ as }) => {
