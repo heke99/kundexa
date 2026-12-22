@@ -1,5 +1,16 @@
 # Known failures
 
+## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
+
+FIXED på grenen: KF-01, KF-02, KF-03, KF-04, KF-13, KF-15, KF-16, KF-19 och KF-24.
+
+Nya fel, hittade och rättade i samma pass:
+
+- PR #57: ett tillfälligt fel hos SMS-leverantören gjorde att SMS:et aldrig skickades.
+- PR #57: avstämningen frågade Sinch utan startdatum. Sinch svarar då bara för det senaste dygnet, så ett äldre SMS såg oskickat ut.
+- Sidorna för SMS, mejl och avtal visade tekniska koder som `dead_letter`. De visar nu läget och orsaken på svenska.
+- Den som öppnat sin inbjudan men stängt fönstret innan lösenordet valdes kom aldrig in. Hör till KF-02.
+
 ## 2026-12-22 Release av steg 1
 
 FIXED i `main` och i produktionen: KF-08, KF-10, KF-12, KF-14, KF-22, KF-23, KF-25 och KF-26.

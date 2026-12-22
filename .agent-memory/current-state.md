@@ -1,5 +1,14 @@
 # Current state
 
+## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
+
+Klart på grenen `claude/optimistic-brahmagupta-e5jszi`. INTE infört i produktionen och inte i `main`.
+
+- PR #57 är sammanslagen på grenen med fyra rättningar: PostGIS-stoppet, SMS som aldrig skickades igen, KF-19 och tvåstegskoden.
+- PR #54:s fyra migrationer, som redan är körda i produktionen, finns nu i repot. En databas byggd från repot och en uppgraderad från produktionens schema blir identiska (funktioner, kolumner, villkor, index, policyer, triggers och rättigheter).
+- KF-01, KF-02, KF-03, KF-04, KF-13, KF-15, KF-16, KF-19 och KF-24 är rättade och deras prov är vanliga prov. Nio kända fel återstår i `e2e/support/known-issues.ts`.
+- Nya migrationer: `20261222020000`–`20261222060000`. Ändrade Edge-funktioner: `process-outbox`, `ingestion-worker`, `parsehub-worker`, `maintenance-worker`.
+
 ## 2026-12-22 Release av steg 1
 
 Infört i produktionen efter användarens klartecken. `main` är `4fbcd10`.

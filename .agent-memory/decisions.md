@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
+
+- PostGIS tas bort (`20261117004000`), utan CASCADE. Ingen kolumn eller funktion använder det, och rättigheterna gick inte att stänga eftersom Supabase äger tabellen.
+- De fyra funktionerna i `202610150004` installerades aldrig i produktionen och anropas inte. De tas bort i `20261222060000` i stället för att installeras där.
+- Ett SMS skickas igen bara när det säkert inte togs emot: 4xx (även 429), eller när Sinch efter 15 minuter inte känner till vår referens. 5xx och avbrott är oklara och stäms av först. Efter tre dygn avgör en människa.
+- Ett utskick som kontaktpolicyn stoppar blir `cancelled` och jobbet `completed`: det finns inget att försöka igen.
+- Tvåstegskod krävs av administratörer, plattformsroller och alla med en verifierad app. En påbörjad men inte avslutad registrering kräver inget.
+- "Skicka inbjudan igen" väljer själv: ny länk till den som inte öppnat sin, kod för lösenord till den som öppnat men inte valt, inget mejl till den som redan använder sitt konto.
+- En återkallad API-nyckel kan aldrig aktiveras igen, inte heller med en direkt skrivning.
+- Kundregeln (`customers_visible_select`) räknar säljarens team och listor en gång per fråga. `can_access_customer_row` är fortfarande den kanoniska regeln, och `audit-access-regressions` kräver att de ger samma svar.
+
 ## 2026-12-22 Release av steg 1
 
 - `main` flyttades fram till grenen utan PR, efter användarens uttryckliga klartecken.

@@ -1,5 +1,19 @@
 # Verification matrix
 
+## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
+
+| Kontroll | Resultat |
+|---|---|
+| E2e från noll, databas uppgraderad från produktionens schema | 170 PASS, 9 kända fel, 0 nya, 0 ej körda, 12 min |
+| `npm run verify` och `typecheck` | PASS (Node 22.24.0), delarna körda var för sig |
+| Databas från repot jämförd med uppgraderad från produktionens schema | Identiska, 5 443 rader |
+| `drop extension postgis` som `postgres` när `supabase_admin` äger tillägget | PASS på Supabases lokala avbild |
+| `verify-sql` och `audit-access-regressions`, med och utan `KUNDEXA_NATIVE_ONLY_MIGRATIONS=1` | PASS |
+| KF-19 med 10 000 kunder | Säljarens fråga 10,5 s före, 0,09 s efter; ägarens 0,01 s. Lokal databas, med tvåstegsregeln påslagen |
+| Produktion | Endast läsning. Inget infört |
+| Riktigt samtal, SMS, mejl och underskrift | NOT RUN: kräver svenskt nummer och operatör |
+| Mejlmall och kodlängd för återställt lösenord i produktionen | NOT RUN: kan inte läsas härifrån |
+
 ## 2026-12-22 Release av steg 1
 
 | Kontroll | Resultat |

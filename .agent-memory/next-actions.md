@@ -1,5 +1,12 @@
 # Next actions
 
+## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
+
+1. Be användaren om klartecken för release av steg 2. Ordning: databas, webb (`main`), Edge-funktioner. Kontrollera mejlmallen för återställt lösenord först.
+2. Efter release: registrera de körda migrationernas versioner i `scripts/lib/historical-migrations.json`.
+3. Steg 3: KF-05, KF-06, KF-07, KF-09, KF-11, KF-17, KF-18, KF-20 och KF-21.
+4. Föreslå: hjälp till den som tappat sin tvåstegsapp, och Sinch Conversation API för SMS.
+
 ## 2026-12-22 Release av steg 1
 
 1. Be användaren om beslut om steg 2.

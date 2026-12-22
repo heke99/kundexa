@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
+
+Användaren svarade "Börja med steg 2". Allt gjordes på grenen. Produktionen lästes för versionslistan, rättigheter och antal, utan ändringar.
+
 ## 2026-12-22 Release av steg 1
 
 Användaren svarade "Släpp steg 1" och förnyade därefter nyckeln i GitHub. Pro-planens dagliga säkerhetskopia och löpande WAL-arkivering är grunden för återställning; tidigare funktionsinställning och versionsnummer noterades före ändringen. Kopian i Supabase kunde inte listas härifrån, eftersom nyckeln till Supabases API är ogiltig.

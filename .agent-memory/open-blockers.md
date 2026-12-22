@@ -1,5 +1,19 @@
 # Open blockers
 
+## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
+
+Före release av steg 2:
+
+- Användarens klartecken. Inget av steg 2 är infört.
+- Administratörer och plattformsroller måste ange tvåstegskod. Den som inte har lagt till en app får göra det vid nästa inloggning, på `/mfa`.
+- Mejlmallen för återställt lösenord i Supabase måste visa koden (`{{ .Token }}`) och koden ska ha sex siffror, annars fungerar varken KF-03 eller hjälpen till den som avbrutit sin inbjudan. Projektets inställningar för inloggning kan inte läsas härifrån; kontrolleras i Supabase, Authentication.
+- PR #57 spärrar samtal för företag som har inspelning påslagen. Inget företag i produktionen har det 2026-12-22.
+
+Därutöver:
+
+- Sinch anger i sin dokumentation att det fristående SMS-API:t slutade säljas 2026-04-15 och att nya kunder ska använda Conversation API. Appen använder det gamla. Utan ett befintligt avtal går SMS kanske inte att få igång utan en ny adapter.
+- Den som tappar telefonen med koden kan bara hjälpas i Supabase. Appen har ingen funktion för det.
+
 ## 2026-12-22 Release av steg 1
 
 - Företagen saknar e-postadress på sitt juridiska bolag. Användaren fyller i den under Administration.
