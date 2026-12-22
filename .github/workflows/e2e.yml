@@ -8,9 +8,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches:
-      - main
-      - claude/optimistic-brahmagupta-e5jszi
+    branches: [main]
 
 permissions:
   contents: read

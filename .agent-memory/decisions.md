@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-22 Steg 3 och 4 live
+
+- Rättigheterna ligger i den första migrationen, före allt annat. De migrationer som följer räknar med dem och tar tillbaka det en roll inte ska ha.
+- En rad som en ny rad redan pekar på låses med `FOR NO KEY UPDATE`, aldrig `FOR UPDATE`. Det räcker för att ställa anropen på kö. `scripts/audit-access-regressions.mjs` vaktar de fyra funktionerna.
+- Adressen är `https://www.kundexa.se`. Den äldre planen att göra `kundexa.se` till huvudadress utgår.
+- `supabase config push` körs inte av något flöde. Den som kör det för hand ska läsa skillnaden först, eftersom produktionens övriga inställningar inte är lästa härifrån.
+
 ## 2026-12-22 Steg 3: de nio kända felen är rättade
 
 - Åtkomst genom en återkomst gäller bara återkomster utanför ringlistor. En återkomst i en lista följer listan, så att en återkallad lista också stänger kunden.

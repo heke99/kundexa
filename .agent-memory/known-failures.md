@@ -1,5 +1,12 @@
 # Known failures
 
+## 2026-12-22 Steg 3 och 4 live
+
+- RÄTTAT: `[auth.email] enable_signup = false` stängde av all inloggning med e-post, och `site_url` hade pekat inbjudningar mot localhost, om filen skickats till produktionen.
+- RÄTTAT: en databas byggd bara från repot nekade varje anrop från webben.
+- RÄTTAT: två avtal på samma produkt i samma ögonblick stoppade hela webben. Avtalet höll `KEY SHARE` på produkten genom sin främmande nyckel, och kontrollen vid COMMIT bad om `FOR UPDATE` på samma rad. PostgREST kör om ett dödläge av sig självt, om och om igen, och tog till slut varje anslutning (`PGRST003`). Loopen gick vidare även när webben var stängd. Samma sak gällde två kvitton för samma mejl. Hade inte hänt i produktionen: `pg_stat_database.deadlocks` var 0.
+- Kontrollen i `scripts/postgis-privilege-sql-tests.mjs` anger nu sitt eget utgångsläge. Den räknade med att inga förvalda rättigheter fanns.
+
 ## 2026-12-22 Steg 3: de nio kända felen är rättade
 
 - RÄTTADE: KF-05, KF-06, KF-07, KF-09, KF-11, KF-17, KF-18, KF-20, KF-21.

@@ -1,8 +1,9 @@
 # Open blockers
 
-## 2026-12-22 Steg 3: de nio kända felen är rättade
+## 2026-12-22 Steg 3 och 4 live
 
-- Oförändrat: riktiga nummer, företagens e-postadresser, kvittensknappen för Resend och Sinch gamla SMS-API väntar på användaren.
+- Oförändrat och väntar på användaren: svenskt nummer med nycklar i Sinch, företagens e-postadresser, kvittensknappen för Resend och frågan till Sinch om det gamla SMS-API:t.
+- `/api/ready` är 503 bara för att kvitton från Resend inte är bekräftade.
 
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 

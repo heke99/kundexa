@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-22 Steg 3 och 4 live
+
+Steg 3 släpptes: databasen först, sedan webb och `process-outbox`. Därefter byggdes steg 4: e2e på GitHub, `config.toml`, standardrättigheterna och adresserna i dokumenten. När sviten kördes mot den nybyggda databasen låste sig alla anslutningar. Orsaken fanns i produktionens kod och rättades före releasen.
+
 ## 2026-12-22 Steg 3: de nio kända felen är rättade
 
 Användaren bad om steg efter steg utan frågor. Steg 3 byggdes med en migration, sidrättningar och nya prov, bland annat med två företag.

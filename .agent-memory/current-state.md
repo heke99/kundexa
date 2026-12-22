@@ -1,5 +1,17 @@
 # Current state
 
+## 2026-12-22 Steg 3 och 4 live
+
+Hela planen från granskningen är införd. Steg 3 och steg 4 är i produktionen.
+
+- Databas: `20261222080000` registrerad som `20261222184356` och `202607150001_default_api_privileges.sql` som `20261222184944`, båda med samma hash som filen i repot. Den andra ändrar ingenting i produktionen.
+- `20261222090000_locks_that_wait_for_each_other.sql` registrerad som `20261222191111`: avtal på samma produkt och kvitton för samma mejl kan inte längre låsa varandra.
+- Repots migrationer bygger nu en fungerande databas från noll. Tidigare saknades API-rollernas rättigheter i ett nytt Supabase-projekt.
+- Edge: `process-outbox` 29. Övriga sex är oförändrade.
+- `.github/workflows/e2e.yml` kör alla flöden på varje PR mot `main` och efter push till `main`.
+- `supabase/config.toml` stänger inte längre av inloggning med e-post och har produktionens adress under `[remotes.production]`. `scripts/verify.mjs` vaktar de två inställningarna.
+- Dokumenten och `.env.example` anger `https://www.kundexa.se`.
+
 ## 2026-12-22 Steg 3: de nio kända felen är rättade
 
 Användaren skrev "kör steg efter steg utan att fråga mig". Steg 3 är byggt och prövat. Inga kända fel finns kvar i `e2e/support/known-issues.ts`.

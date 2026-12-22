@@ -1,5 +1,21 @@
 # Verification matrix
 
+## 2026-12-22 Steg 3 och 4 live
+
+| Kontroll | Resultat |
+|---|---|
+| Hash av de tre migrationerna i produktionen mot repots filer | Lika |
+| Sex avtal på samma produkt i samma ögonblick | Före: ett lyckades, fem dödlägen. Efter: 6 av 6, och 12 av 12 |
+| Sex kvitton för samma mejl i samma ögonblick | Före: ett lyckades. Efter: 6 av 6 |
+| Inloggade medlemmar i produktionen läser bara sitt eget företags kunder | PASS |
+| `/login`, `/avregistrera/[id]`, `/api/health` och okänt id i produktionen | 200, 200, 200 och 404 |
+| Edge-funktioner efter bytet | 200 på alla anrop |
+| Hela e2e-sviten lokalt mot databas byggd från noll | 182 PASS (181 i den hela körningen, det sista efter rättad förväntan i provet) |
+| Hela e2e-sviten på GitHub | 182 PASS på en ren maskin |
+| `npm test`, `tsc`, `typecheck:edge`, `verify-sql.mjs`, `verify.mjs` | PASS |
+| Inloggning i webbläsare i produktionen | NOT RUN: kräver användarens lösenord |
+| Riktigt samtal, SMS, mejl och underskrift | NOT RUN: kräver svenskt nummer och operatör |
+
 ## 2026-12-22 Steg 3: de nio kända felen är rättade
 
 | Kontroll | Resultat |

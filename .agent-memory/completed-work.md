@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-22 Steg 3 och 4 live
+
+Steg 3 och 4 är i produktion. Alla 23 fel från granskningen är rättade eller utgår, och proven körs automatiskt.
+
 ## 2026-12-22 Steg 3: de nio kända felen är rättade
 
 Steg 3: alla nio kända fel, valbara säljdagar, avregistrering från reklammejl, hemligheter ur adressen och stängda hjälpfunktioner.

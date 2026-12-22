@@ -1,9 +1,9 @@
 # Next actions
 
-## 2026-12-22 Steg 3: de nio kända felen är rättade
+## 2026-12-22 Steg 3 och 4 live
 
-1. Släpp steg 3: databasen först, sedan `main` och Edge-funktionen `process-outbox`.
-2. Steg 4: e2e på varje PR, `supabase/config.toml`, standardrättigheter i en migration och adressen i dokumenten.
+1. När numret och adresserna finns: prova ett riktigt samtal, SMS, avtal med underskrift och ett reklammejl med avregistreringslänk.
+2. Låt en person logga in i produktionen och gå igenom återkomster, säljdagar och kundsökning.
 
 ## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
