@@ -1,17 +1,17 @@
 # Verification matrix
 
-## 2026-12-22 Release av steg 2 (pågår)
+## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
 | Kontroll | Resultat |
 |---|---|
-| Hash av varje körd migration mot repots fil | 24 av 24 lika |
-| Schema i produktionen mot testad databas | Lika i innebörd, se current-state |
-| `npm test` och `tsc` på `7d13b30`; `verify` i GitHub | PASS |
-| Vercel | READY på `7d13b30`, inga körfel senaste timmen |
-| `/api/health`, `/login`, `/app`, `/mfa` | 200, 200, till inloggning, till inloggning |
-| `/api/ready` | 503, enda orsak `emailWebhookVerified`, som före releasen. Alla sju arbetare friska |
-| Edge-funktioner | NOT RUN: väntar på `20261222060000` |
-| Inloggning med tvåstegskod i produktionen | NOT RUN: kräver administratörens app |
+| Hash av varje körd migration mot repots fil | 26 av 26 lika |
+| Schema i produktionen mot den testade databasen efter steg 2 | Lika i innebörd: kolumner, villkor och rättigheter identiska, fem dubbla unika index saknas |
+| `npm test` (39 delar), `tsc`, `typecheck:edge`, bygge, `verify.mjs`, `verify-sql.mjs` | PASS |
+| Hela e2e-sviten mot lokal databas byggd från repot | 169 PASS, nio kända fel, inget nytt |
+| Plattformskonto utan företag loggar in | Före rättningen vit sida 5 av 5, efter 7 av 7 rätt |
+| Produktionens databas som administratör med bara lösenord | Ingen kod krävs, det egna företaget nås |
+| Edge-funktioner i produktionen | Nya versioner, 200 på alla anrop |
+| Inloggning i webbläsare i produktionen | NOT RUN: kräver användarens lösenord |
 | Riktigt samtal, SMS, mejl och underskrift | NOT RUN: kräver svenskt nummer och operatör |
 
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart

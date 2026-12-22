@@ -1,13 +1,14 @@
 # Current state
 
-## 2026-12-22 Release av steg 2 (pågår)
+## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
-Användaren gav klartecken. `main` är `7d13b30`.
+Användaren skrev "Kör klart steg 2" och "vi ska inte ha någon authentiserings app". Båda är införda i produktionen. `main` är `bcf9df7` eller en senare commit med bara minnesfiler.
 
-- Databas: 24 av 25 migrationer är införda, `20261116233000`–`20261222050000`. `20261222060000` återstår: verktyget kräver ett uttryckligt ja från användaren när något tas bort, och frågan fick inget svar. De fyra funktionerna den tar bort finns inte i produktionen, så den ändrar inget utom versionslistan.
-- Produktionens schema är jämfört med den databas som hela e2e-sviten kördes mot. Kolumner, villkor och rättigheter är identiska. Funktionerna skiljer bara i kommentarer och blanksteg, 59 SELECT-policyer bara i ordningen på OR-leden, och fem dubbla unika index saknas (motsvarande unika villkor finns). Steg 2 rör inte de indexen eller de kommentarerna.
-- Webb: live på `7d13b30`.
-- Edge-funktioner: INTE bytta. `deploy-edge-functions` stoppar med `database_migrations_required_before_edge_deploy:20261222060000`. De äldre versionerna kör vidare. Inhämtning och ParseHub fungerar inte förrän de är bytta, eftersom databasen har stängt de gamla anropen; inga sådana körningar väntade vid releasen.
+- Databas: alla 25 migrationer för steg 2 och därefter `20261222070000_password_only_login.sql` (registrerad som `20261222180809`). Alla 26 har samma hash som filen i repot. Versionslistan har 235 rader.
+- Inloggning sker med e-post och lösenord för alla roller. `private.user_requires_mfa()` svarar alltid nej, sidan `/mfa`, spärren i webben och kontrollen i API:t är borttagna. Policyn `mfa_session_guard` finns kvar på varje publik tabell och kräver en inloggad användare.
+- Plattformssidorna ligger i `src/app/(platform)/app/platform` med egen layout. Tidigare delade de layout med företagens sidor.
+- Edge-funktioner: `process-outbox` 28, `maintenance-worker` 24, `ingestion-worker` 20 och `parsehub-worker` 20 är nya. `automation-runner`, `compliance-worker` och `data-worker` har samma kod som förut. Alla sju svarar 200.
+- Hela e2e-sviten: 169 godkända, nio kända fel kvar, inget nytt.
 
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 

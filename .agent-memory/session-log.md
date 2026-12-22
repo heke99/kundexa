@@ -1,8 +1,8 @@
 # Session log
 
-## 2026-12-22 Release av steg 2 (pågår)
+## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
-Användaren svarade "Släpp steg 2". Migrationerna kördes en i taget. Den sista ställde en fråga som inte besvarades inom tidsgränsen och kördes inte om.
+Användaren svarade "Kör klart steg 2" och skrev sedan att det inte ska finnas någon autentiseringsapp. Den sista migrationen kördes, Edge-funktionerna byttes med `workflow_dispatch`, kravet på kod togs bort och en vit sida som då blev synlig rättades före releasen.
 
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 

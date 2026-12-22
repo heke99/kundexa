@@ -1,18 +1,16 @@
 # Next actions
 
-## 2026-12-22 Release av steg 2 (pågår)
+## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
-1. Kör `20261222060000` med `apply_migration` när användaren har svarat. Kringgå inte frågan.
-2. Lägg till beviset i `scripts/lib/historical-migrations.json` (39 bevis, 40 versioner i `scripts/deployment-schema-tests.mjs`) och för `main` framåt.
-3. Starta `deploy-edge-functions` på `main` (`workflow_dispatch`; filen med bevisen startar den inte själv). Kontrollera versioner och livstecken.
-4. Därefter steg 3.
+1. Be användaren om beslut om steg 3: KF-05, KF-06, KF-07, KF-09, KF-11, KF-17, KF-18, KF-20 och KF-21.
+2. När numret och adresserna finns: prova ett riktigt samtal, SMS, avtal med underskrift och påminnelse.
 
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
 1. Be användaren om klartecken för release av steg 2. Ordning: databas, webb (`main`), Edge-funktioner. Kontrollera mejlmallen för återställt lösenord först.
 2. Efter release: registrera de körda migrationernas versioner i `scripts/lib/historical-migrations.json`.
 3. Steg 3: KF-05, KF-06, KF-07, KF-09, KF-11, KF-17, KF-18, KF-20 och KF-21.
-4. Föreslå: hjälp till den som tappat sin tvåstegsapp, och Sinch Conversation API för SMS.
+4. Föreslå: Sinch Conversation API för SMS.
 
 ## 2026-12-22 Release av steg 1
 

@@ -1,8 +1,8 @@
 # Completed work
 
-## 2026-12-22 Release av steg 2 (pågår)
+## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
-24 av 25 migrationer och webben för steg 2 är i produktion och kontrollerade. Edge-funktionerna återstår.
+Steg 2 är i produktion: databas, webb och Edge-funktioner. Autentiseringsappen är borttagen och plattformssidorna har en egen layout.
 
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 

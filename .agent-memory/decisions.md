@@ -1,9 +1,11 @@
 # Decisions
 
-## 2026-12-22 Release av steg 2 (pågår)
+## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
-- Webben släpptes innan databasens sista post och Edge-funktionerna var klara. Databasen kräver tvåstegskod av administratörer, och bara den nya webben leder dem till `/mfa`.
-- Kontrollen före Edge-bytet ändrades inte för att komma förbi den sista posten.
+- Användarens beslut: Kundexa har ingen autentiseringsapp. Kravet är borttaget för alla roller. Föreslå det inte igen på eget initiativ.
+- Databasens funktioner för kravet finns kvar men svarar nej. Slå inte på dem ensamma: webben har ingen sida för koden.
+- Databasen ändrades före webben. Den webb som var live slutade då fråga efter koden direkt; omvänd ordning hade stängt ute administratörer.
+- En layout som kan omdirigera får inte delas med målet för omdirigeringen. Därför har plattformssidorna en egen.
 
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 

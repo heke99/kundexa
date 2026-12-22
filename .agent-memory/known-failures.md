@@ -1,8 +1,10 @@
 # Known failures
 
-## 2026-12-22 Release av steg 2 (pågår)
+## 2026-12-22 Steg 2 live, och inloggning utan autentiseringsapp
 
-- Ordningen databas, webb, Edge ger ett mellanläge när databasen inför ett krav som den gamla webben inte känner till. Nästa gång: låt webben först klara både gammal och ny databas, eller släpp dem direkt efter varandra.
+- RÄTTAT: ett plattformskonto utan företag fick en vit sida efter inloggning. `/app` skickade vidare till `/app/platform`, som delade layout, och webbläsaren följde samma omdirigering om och om igen. Kodsteget låg emellan och dolde felet. Produktionens plattformskonto har ett företag och berördes inte.
+- Ordningen databas, webb, Edge ger ett mellanläge när databasen inför ett krav som den gamla webben inte känner till. Låt webben först klara både gammal och ny databas, eller släpp dem direkt efter varandra.
+- KF-04 gäller inte längre: det finns ingen kod att fråga efter.
 
 ## 2026-12-22 Steg 2: säkerhet, inbjudan, SMS och fart
 
