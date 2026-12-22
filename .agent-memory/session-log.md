@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-22 Release av steg 1
+
+Användaren svarade "Släpp steg 1". Pro-planens dagliga säkerhetskopia och löpande WAL-arkivering är grunden för återställning; tidigare funktionsinställning och versionsnummer noterades före ändringen. Kopian i Supabase kunde inte listas härifrån, eftersom nyckeln till Supabases API är ogiltig.
+
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
 Användaren bad om steg 1 och om att andra fel som dyker upp också rättas. Sex planerade och två nya fel rättades. Produktionen är bara läst: senaste migration `20261117192937`, `process-outbox` version 26, inga avtal och inga öppna jobb.

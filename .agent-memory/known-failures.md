@@ -1,5 +1,9 @@
 # Known failures
 
+## 2026-12-22 Release av steg 1
+
+FIXED i produktionen: KF-08, KF-10, KF-12, KF-23 och KF-26. FIXED i `main` men inte i produktionen förrän `process-outbox` är deployad: KF-14, KF-22 och KF-25.
+
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
 FIXED på grenen, inte i produktionen: KF-08, KF-10, KF-12, KF-14, KF-22 och KF-23.

@@ -1,5 +1,10 @@
 # Decisions
 
+## 2026-12-22 Release av steg 1
+
+- `main` flyttades fram till grenen utan PR, efter användarens uttryckliga klartecken.
+- `process-outbox` läggs inte ut för hand: funktionen bär typsnittet och ska komma från `main` via workflowen, så att repot och produktionen är samma kod.
+
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
 - Svarsadressen sätts av `process-outbox` för varje mejl som inte har en egen: det utställande bolagets för avtal, annars standardbolagets. Då gäller den även påminnelser, bekräftelser och automationer, utan databasändring. Saknas adressen sätts ingen; svar styrs aldrig till ett annat bolag.

@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-22 Release av steg 1
+
+Databasändringen och webben för steg 1 är i produktion och kontrollerade. `process-outbox` återstår.
+
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
 Steg 1 i planen är klart på grenen: sex kända fel och två nyfunna. Den spärrade ringknappen ser nu spärrad ut. Proven för felen är omskrivna till vanliga prov, och enhetsprov finns för underskrift, tyst tid, PDF-fält och bevis-PDF.

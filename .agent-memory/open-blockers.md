@@ -1,10 +1,14 @@
 # Open blockers
 
+## 2026-12-22 Release av steg 1
+
+- `SUPABASE_ACCESS_TOKEN` i GitHub måste förnyas av användaren. Kör sedan om de fallna jobben i run 51098984286. Utan det når KF-14, KF-22 och KF-25 inte produktionen.
+- Företagen saknar fortfarande e-postadress på sitt juridiska bolag.
+
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
-Innan steg 1 kan släppas:
+Innan steg 1 är helt släppt:
 
-- Användarens klartecken.
 - `SUPABASE_ACCESS_TOKEN` i GitHub måste förnyas, annars deployas inte `process-outbox` när grenen tas in i `main`. Funktionen bär nu ett typsnitt på cirka 420 kB och ska deployas av workflowen, inte klistras in för hand.
 - Inget av företagen i produktionen har e-postadress på sitt juridiska bolag. Tills den är ifylld får kundmejl ingen svarsadress (KF-14 löser bara att adressen används).
 

@@ -1,5 +1,16 @@
 # Verification matrix
 
+## 2026-12-22 Release av steg 1
+
+| Kontroll | Resultat |
+|---|---|
+| Produktionens databas efter ändringen | PASS: sökvägen är satt, `gen_random_bytes` hittas, ägare, behörigheter och funktionskropp oförändrade |
+| GitHub `verify` på `4fbcd10` | PASS |
+| Vercel produktion | READY, `/api/health` 200, startsidan och inloggningen 200 |
+| `/api/ready` | 503, enda orsak `emailWebhookVerified`, som före releasen. Alla sju arbetare friska |
+| `deploy-edge-functions` | FAIL: 401, ogiltig nyckel. `process-outbox` kvar på version 26 |
+| Registrera ett samtal eller skriva under i produktionen | NOT RUN: skulle skapa riktiga poster |
+
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
 Kört på `e53fa59`.

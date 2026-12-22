@@ -1,9 +1,13 @@
 # Next actions
 
+## 2026-12-22 Release av steg 1
+
+1. När användaren har förnyat `SUPABASE_ACCESS_TOKEN`: kör om de fallna jobben i run 51098984286, kontrollera att `process-outbox` har en ny version och att arbetarna är friska i `/api/ready`.
+2. Be användaren om beslut om steg 2.
+
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
-1. Vänta på klartecken för release av steg 1. Ordning: säkerhetskopia, migration `20261222010000`, `main` (webb via Vercel, `process-outbox` via workflowen), kontroll av `/api/health`, `/api/ready` och funktionens version.
-2. Därefter steg 2 nedan, ovanpå PR #57.
+Släppt, se avsnittet ovan. Därefter steg 2 nedan, ovanpå PR #57.
 
 ## 2026-12-22 Granskning av alla flöden och e2e-svit
 

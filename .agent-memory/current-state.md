@@ -1,8 +1,15 @@
 # Current state
 
+## 2026-12-22 Release av steg 1
+
+Delvis infört i produktionen efter användarens klartecken. `main` är `4fbcd10`.
+
+- LIVE: databasändringen (registrerad i produktionen som `20261222154112`, i repot `20261222010000`; den går att köra igen utan verkan) och webben, Vercel `dpl_5kgxeDCzJo9FQ3Xu5YbtmfC5eYbu`.
+- INTE LIVE: `process-outbox`, som är kvar på version 26. Workflowen `deploy-edge-functions` (run 51098984286) föll på 401, ogiltig `SUPABASE_ACCESS_TOKEN`. KF-14, KF-22 och KF-25 gäller därför fortfarande i produktionen.
+
 ## 2026-12-22 Steg 1: felen som stoppar försäljningen
 
-Rättat på grenen `claude/optimistic-brahmagupta-e5jszi`, utan PR #57. Inget är infört i produktionen; det väntar på användarens klartecken.
+Rättat på grenen `claude/optimistic-brahmagupta-e5jszi`, utan PR #57. Se avsnittet ovan för vad som är infört i produktionen.
 
 - KF-08, KF-10, KF-12, KF-14, KF-22 och KF-23 är rättade och deras prov är vanliga prov.
 - Två fel som upptäcktes under arbetet är också rättade: KF-25 (bevis-PDF:en oläslig och avklippt) och KF-26 (avtal och underskrift gick inte för namn som Łukasz och Petrović).
