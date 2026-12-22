@@ -1,10 +1,15 @@
 # Next actions
 
+## 2026-12-22 Steg 1: felen som stoppar försäljningen
+
+1. Vänta på klartecken för release av steg 1. Ordning: säkerhetskopia, migration `20261222010000`, `main` (webb via Vercel, `process-outbox` via workflowen), kontroll av `/api/health`, `/api/ready` och funktionens version.
+2. Därefter steg 2 nedan, ovanpå PR #57.
+
 ## 2026-12-22 Granskning av alla flöden och e2e-svit
 
 Föreslagen ordning, väntar på användarens klartecken:
 
-1. Utan PR #57: KF-12 (`wrap()` i `src/lib/signing/native-document.ts` kodar text med radbrytning), KF-23 (ny migration: `register_external_manual_call` saknar `extensions` i `search_path`), KF-08, KF-10, KF-14 och KF-22.
+1. Klart på grenen, se avsnittet ovan.
 2. Ovanpå PR #57, när dess blockerare är lösta: KF-19, KF-13, KF-02 och det som PR:en själv löser. Ta med de fyra migrationerna från PR #54 som redan är körda i produktionen.
 3. KF-05, KF-06, KF-07, KF-09, KF-11, KF-17, KF-18, KF-20 och KF-21.
 4. Kör e2e-sviten i CI och rätta `supabase/config.toml` och standardrättigheterna.

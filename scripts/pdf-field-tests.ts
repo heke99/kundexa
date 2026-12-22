@@ -33,6 +33,10 @@ async function main() {
   assert.equal(createHash("sha256").update(rendered).digest("hex"), createHash("sha256").update(await renderPdfFields(bytes, frozen)).digest("hex"), "Identical snapshot produces identical PDF bytes for retry");
   assert.notEqual(createHash("sha256").update(rendered).digest("hex"), template.sha256);
   await assert.rejects(renderPdfFields(bytes, { ...frozen, values: { customer_name: "X".repeat(1000) } }), /overflow/);
+  // Bokstäver utanför Helvetica stoppade avtalet för kunden; en emoji ska fortfarande avvisas, inte bytas ut.
+  const foreign = { ...frozen, values: { customer_name: "Łukasz Yıldız" } };
+  assert.deepEqual(await renderPdfFields(bytes, foreign), await renderPdfFields(bytes, foreign));
+  await assert.rejects(renderPdfFields(bytes, { ...frozen, values: { customer_name: "Kund 😀" } }), /Tecknet "😀" kan inte skrivas/);
   const rotated = await PDFDocument.create(); rotated.addPage([600, 800]).setRotation(degrees(90));
   await assert.rejects(inspectTemplatePdf(await rotated.save()), /rotation/);
   const interactive = await PDFDocument.create(); const page = interactive.addPage(); interactive.getForm().createTextField("hidden").addToPage(page);

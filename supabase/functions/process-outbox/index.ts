@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.7";
 import { permanentResendFailure } from "../_shared/outbox-policy.ts";
 import { decryptJson } from "../_shared/crypto.ts";
+import { createEvidencePdf } from "../_shared/evidence-pdf.ts";
 import { inQuietHours, secondsUntilQuietHoursEnd } from "../_shared/reminder-time.ts";
 import { DEFAULT_SMS_PROVIDER, smsProviderFor, type SmsProviderCredentials } from "../_shared/sms-provider.ts";
 
@@ -524,49 +525,6 @@ async function processContractReminder(job: Job) {
   await checked(supabase.from("contract_events").insert({ tenant_id: job.tenant_id, contract_id: contract.id, event_type: "contract.reminder_queued", payload: { reminder_id: reminder.id, channel, acceptance_request_id: request.id } }));
 }
 
-function escapePdfText(value: string) {
-  return value.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)").replace(/[^\x20-\x7EåäöÅÄÖéÉ]/g, "?");
-}
-
-function wrapText(value: string, width = 92) {
-  const words = value.replace(/\s+/g, " ").trim().split(" ");
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    if ((line + " " + word).trim().length > width) { if (line) lines.push(line); line = word; }
-    else line = (line + " " + word).trim();
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-function createTextPdf(title: string, sections: Array<{ heading: string; text: string }>) {
-  const lines = [title, "", ...sections.flatMap((section) => [section.heading, ...wrapText(section.text), ""])].slice(0, 62);
-  const stream = ["BT", "/F1 10 Tf", "50 790 Td", "13 TL"];
-  for (const [index, line] of lines.entries()) {
-    if (index === 0) stream.push("/F1 16 Tf");
-    if (index === 1) stream.push("/F1 10 Tf");
-    stream.push(`(${escapePdfText(line)}) Tj`, "T*");
-  }
-  stream.push("ET");
-  const content = stream.join("\n");
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    `<< /Length ${new TextEncoder().encode(content).length} >>\nstream\n${content}\nendstream`,
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offsets = [0];
-  objects.forEach((object, index) => { offsets.push(new TextEncoder().encode(pdf).length); pdf += `${index + 1} 0 obj\n${object}\nendobj\n`; });
-  const xref = new TextEncoder().encode(pdf).length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (let i = 1; i <= objects.length; i++) pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return new TextEncoder().encode(pdf);
-}
-
 async function sha256Bytes(bytes: Uint8Array) {
   const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -666,7 +624,7 @@ async function processEvidence(job: Job) {
   const { error: acceptedUploadError } = await supabase.storage.from("contract-documents").upload(acceptedPath, canonicalBytes, { contentType: "application/pdf", upsert: true });
   if (acceptedUploadError) throw acceptedUploadError;
 
-  const evidencePdf = createTextPdf(`Kundexa bevispaket ${contract.contract_number}`, [
+  const evidencePdf = await createEvidencePdf(`Kundexa bevispaket ${contract.contract_number}`, [
     { heading: "Avtalsparter", text: `${seller.legal_name} och ${customer.display_name}` },
     { heading: "Avtal", text: `${contract.contract_number} · version ${activeVersion.version}` },
     { heading: "Snapshot SHA-256", text: activeVersion.snapshot_hash ?? activeVersion.document_hash ?? "saknas" },
@@ -677,7 +635,7 @@ async function processEvidence(job: Job) {
     { heading: "Signaturpolicy", text: JSON.stringify(activeVersion.signature_policy_snapshot ?? null) },
     { heading: "Kommunikation", text: `${manifest.deliveries?.length ?? 0} leveranser, ${manifest.emails?.length ?? 0} e-postmeddelanden och ${manifest.sms?.length ?? 0} SMS ingår i manifestet.` },
     { heading: "Manifest SHA-256", text: finalManifestHash },
-  ]);
+  ], new Date(manifest.generated_at));
   const evidenceHash = await sha256Bytes(evidencePdf);
   const evidencePath = `${job.tenant_id}/${contractId}/evidence-${key}.pdf`;
   const { error: evidenceUploadError } = await supabase.storage.from("contract-documents").upload(evidencePath, evidencePdf, { contentType: "application/pdf", upsert: true });

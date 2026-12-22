@@ -1,8 +1,19 @@
 # Known failures
 
+## 2026-12-22 Steg 1: felen som stoppar försäljningen
+
+FIXED på grenen, inte i produktionen: KF-08, KF-10, KF-12, KF-14, KF-22 och KF-23.
+
+Nya fel, hittade och rättade i samma pass:
+
+- KF-25 FIXED: Bevis-PDF:en skrevs för hand med UTF-8 i ett typsnitt som läser en byte per tecken. Å, ä och ö blev skräptecken även i företagets namn, långa rader rann ut över kanten och allt efter rad 62 togs bort. Dokumentet mejlas till kunden.
+- KF-26 FIXED: Avtals-PDF, PDF-fält och underskrift kunde inte skapas för text med tecken som Helvetica saknar, till exempel Ł, ć, ş, ≥ och hårt bindestreck.
+
+Vakten i `scripts/verify-sql.mjs` missade KF-23 eftersom `gen_random_bytes` inte fanns i mönstret. Den finns där nu, och vakten faller om migrationen tas bort.
+
 ## 2026-12-22 Granskning av alla flöden och e2e-svit
 
-Alla är OPEN och bevisade av prov i `e2e/flows/`.
+Bevisade av prov i `e2e/flows/`. OPEN utom KF-08, KF-10, KF-12, KF-14, KF-22 och KF-23, se avsnittet ovan.
 
 - KF-01: Plattformsägare utan eget företag får en vit sida efter inloggning tills sidan laddas om.
 - KF-02: En inbjudan går inte att skicka om: den som tappat mejlet eller vars länk gått ut kommer aldrig in.

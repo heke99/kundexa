@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { importPdfModule } from "./pdf-module-urls.mjs";
 let ts;
 try {
   ts = (await import("typescript")).default;
@@ -51,6 +52,13 @@ const firstSnapshot = canonicalSnapshot.createCanonicalContractSnapshot(snapshot
 const secondSnapshot = canonicalSnapshot.createCanonicalContractSnapshot(snapshotInput, versionInput, callInput);
 assert.equal(firstSnapshot.snapshot.generated_at, versionInput.created_at);
 assert.equal(firstSnapshot.snapshotHash, secondSnapshot.snapshotHash, "Canonical snapshots must be deterministic across retries");
+
+// Avtals-PDF:en ska klara kundens riktiga namn och avvisa det den inte kan skriva.
+const { generateContractPdf } = await importPdfModule("src/lib/contracts/generate-contract-pdf.ts");
+const contractFor = (name, extra = {}) => generateContractPdf({ ...firstSnapshot.snapshot, ...extra, counterparty: { display_name: name } }, firstSnapshot.snapshotHash);
+assert.deepEqual(await contractFor("Łukasz Petrović"), await contractFor("Łukasz Petrović"), "The same contract must give the same bytes in every font");
+await assert.rejects(contractFor("Kund 😀"), /Tecknet "😀" kan inte skrivas/);
+await contractFor("Kund AB", { seller: { legal_name: "Test AB", branding: { slogan: "⚡😀" } } }); // Skrivs inte ut, så den får inte stoppa avtalet.
 
 const reminderTimeSource = await readFile(new URL("../supabase/functions/_shared/reminder-time.ts", import.meta.url), "utf8");
 const reminderTime = await importSource(reminderTimeSource, "reminder-time.ts");

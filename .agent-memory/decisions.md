@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12-22 Steg 1: felen som stoppar försäljningen
+
+- Svarsadressen sätts av `process-outbox` för varje mejl som inte har en egen: det utställande bolagets för avtal, annars standardbolagets. Då gäller den även påminnelser, bekräftelser och automationer, utan databasändring. Saknas adressen sätts ingen; svar styrs aldrig till ett annat bolag.
+- `registered` i `useDialerPanel` betyder nu att både servern och webbtelefonen i fliken är klara.
+- Realtidskanaler öppnas bara efter `authorizeRealtime()` och har ett eget namn per anslutning. `setAuth()` anropas utan värde, annars förnyas inte nyckeln.
+- Tyst tid kostar ett försök per natt. Samma start- och sluttid betyder ingen tyst tid.
+- PDF-text skrivs i Helvetica så länge den räcker, så svenska dokument är oförändrade byte för byte. Annars används DejaVu Sans Condensed för hela dokumentet. Tecken som inget av typsnitten har avvisas i avtal och underskrift, och skrivs som sin kod (`[U+1F600]`) i beviset, som aldrig får utebli.
+- Typsnittet ligger som base64 i `supabase/functions/_shared/pdf-font.ts`, så att webb och Edge delar det och inget steg i bygget kan tappa det.
+
 ## 2026-12-22 Granskning av alla flöden och e2e-svit
 
 - E2e-sviten körs mot lokal databas och simulerad leverantör, aldrig mot produktionen.

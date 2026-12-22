@@ -135,7 +135,15 @@ export function NativeContractSigning({ documentUrl, contractTitle, expectedSign
     } else { inFlight.current = true; setBusy(true); }
     try {
       const response = await fetch(submitUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(submission.current) });
-      const result = await response.json() as { status?: string };
+      const result = await response.json() as { status?: string; error?: string };
+      if (result.error === "signer_name_unsupported") {
+        // Samma uppgifter avvisas varje gång. Lås upp så att namnet går att ändra.
+        submission.current = null;
+        signaturePad.current?.on();
+        setLocked(false);
+        setError("Namnet innehåller ett tecken som inte kan skrivas i avtalet. Skriv namnet med latinska bokstäver och försök igen.");
+        return;
+      }
       if (!response.ok || result.status !== "signed") throw new Error("submission_failed");
       setSigned(true);
     } catch {

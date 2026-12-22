@@ -2,19 +2,12 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
 import { PDFDocument, degrees, decodePDFRawStream } from "pdf-lib";
 import { deflateSync } from "node:zlib";
-import ts from "typescript";
+import { dataUrl, importPdfModule } from "./pdf-module-urls.mjs";
 const require = createRequire(import.meta.url);
-const transpile = (source) => ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
-const dataUrl = (source) => `data:text/javascript;base64,${Buffer.from(transpile(source)).toString("base64")}`;
-const geometrySource = await readFile(new URL("../src/lib/signing/ported/docuseal-geometry.ts", import.meta.url), "utf8");
-const geometryUrl = dataUrl(geometrySource);
-let source = await readFile(new URL("../src/lib/signing/native-document.ts", import.meta.url), "utf8");
-source = source.replace('"./ported/docuseal-geometry"', JSON.stringify(geometryUrl));
-for (const name of ["pdf-lib", "@pdf-lib/upng"]) source = source.replace(JSON.stringify(name), JSON.stringify(pathToFileURL(require.resolve(name)).href));
-const engine = await import(dataUrl(source));
+const geometryUrl = dataUrl(await readFile(new URL("../src/lib/signing/ported/docuseal-geometry.ts", import.meta.url), "utf8"));
+const engine = await importPdfModule("src/lib/signing/native-document.ts", { "./ported/docuseal-geometry": geometryUrl });
 const { signatureImagePlacement } = await import(geometryUrl);
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const encodePng = (rgba, width, height) => {
@@ -67,6 +60,13 @@ await assert.rejects(engine.validateNativeSignerText("Name 😀", receipt.consen
 // räknades som ett tecken typsnittet saknar, och varje underskrift avvisades.
 await engine.validateNativeSignerText("Karin Kund", `${receipt.consent}\nKund AB\nkund@example.test`);
 await assert.rejects(engine.validateNativeSignerText("Karin Kund", `${receipt.consent}\nKund 😀 AB`), /unsupported_glyph/);
+// Bokstäver Helvetica saknar: kunden ska kunna skriva under med sitt riktiga namn.
+for (const signerName of ["Łukasz Wiśniewski", "Dragan Petrović", "Ayşe Yıldız", "Nguyễn Thị Ánh", "Ольга Иванова"]) {
+  await engine.validateNativeSignerText(signerName, receipt.consent);
+  const foreign = await engine.renderNativeAuditPdf({ ...receipt, signerName });
+  assert.deepEqual(foreign, await engine.renderNativeAuditPdf({ ...receipt, signerName }), "the same receipt must give the same bytes in every font");
+}
+assert.deepEqual(await engine.renderNativeAuditPdf({ ...receipt, signerName: "Åsa Öberg".normalize("NFD") }).then(bytes => PDFDocument.load(bytes)).then(pdf => pdf.getPageCount()), 1);
 const auditReceipt = { ...receipt, finalSha256: hash(signed) };
 const audit = await engine.renderNativeAuditPdf(auditReceipt);
 assert.deepEqual(audit, await engine.renderNativeAuditPdf(auditReceipt));

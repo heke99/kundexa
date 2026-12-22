@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { inflateSync } from "node:zlib";
 import UPNG from "@pdf-lib/upng";
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
+import { writableLines } from "../../../supabase/functions/_shared/pdf-text";
+import { embedTextFont } from "../pdf-font";
 import type { PdfFieldTemplate } from "../contracts/pdf-field-template";
 import { signatureImagePlacement } from "./ported/docuseal-geometry";
 
@@ -70,7 +72,7 @@ export async function validateNativeSignerText(name: string, consent: string): P
   if (typeof name !== "string" || !name.trim() || name.length > 200 || /[\u0000-\u001f\u007f]/.test(name)) throw new Error("native_signing_signer_name_invalid");
   if (typeof consent !== "string" || !consent.trim() || consent.length > 3000) throw new Error("native_signing_consent_invalid");
   const pdf = await PDFDocument.create({ updateMetadata: false });
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const font = await embedTextFont(pdf, `${name}\n${consent}`);
   try { wrap(name, font, 495, 10); wrap(consent, font, 495, 10); } catch { throw new Error("native_signing_unsupported_glyph"); }
 }
 
@@ -92,10 +94,8 @@ function setMetadata(pdf: PDFDocument, receipt: NativeSigningReceipt, title: str
 }
 function wrap(value: string, font: PDFFont, width: number, size: number): string[] {
   const lines: string[] = [];
-  for (const paragraph of value.replace(/\r/g, "").split("\n")) {
-    // encodeText rejects unsupported glyphs; never silently replace the signer's name.
-    // A line break is no glyph, so each line is checked on its own.
-    font.encodeText(paragraph);
+  // Never silently replace the signer's name: unsupported glyphs are rejected.
+  for (const paragraph of writableLines(value, font)) {
     let line = "";
     for (const char of paragraph) {
       if (line && font.widthOfTextAtSize(line + char, size) > width) { lines.push(line); line = ""; }
@@ -106,7 +106,6 @@ function wrap(value: string, font: PDFFont, width: number, size: number): string
   return lines;
 }
 async function appendReceipt(pdf: PDFDocument, receipt: NativeSigningReceipt, audit: boolean) {
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
   const title = audit ? "Underlag för elektronisk underskrift" : "Elektronisk underskrift";
   const at = new Date(receipt.acceptedAt).toISOString();
   const rows = [title, `Undertecknare: ${receipt.signerName}`,
@@ -121,6 +120,7 @@ async function appendReceipt(pdf: PDFDocument, receipt: NativeSigningReceipt, au
     ...(audit && receipt.finalSha256 ? [`Slutdokument SHA-256: ${receipt.finalSha256}`] : []),
     ...(audit ? [`Organisation: ${receipt.tenantId}`, `Begärans nyckel: ${receipt.requestKey}`, `Begärans SHA-256: ${receipt.requestHash}`] : []),
     "Underskriftsfältens bildpassning återanvänder DocuSeal-kod."];
+  const font = await embedTextFont(pdf, rows.join("\n"));
   let page = pdf.addPage([595.28, 841.89]), y = 790;
   try {
     for (const row of rows) for (const line of wrap(row, font, 495, 10)) {

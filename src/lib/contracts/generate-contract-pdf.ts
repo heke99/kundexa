@@ -1,5 +1,7 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { CanonicalContractSnapshot } from "@/lib/contracts/canonical-contract-snapshot";
+import { embedTextFont } from "@/lib/pdf-font";
+import { wrapPdfText } from "../../../supabase/functions/_shared/pdf-text";
 
 const PAGE_WIDTH = 595.28;
 const PAGE_HEIGHT = 841.89;
@@ -12,24 +14,6 @@ function text(value: unknown) {
   return String(value);
 }
 
-function wrap(value: string, font: PDFFont, size: number, width: number) {
-  const lines: string[] = [];
-  for (const paragraph of value.replace(/\r/g, "").split("\n")) {
-    const words = paragraph.trim().split(/\s+/).filter(Boolean);
-    if (!words.length) { lines.push(""); continue; }
-    let line = "";
-    for (const word of words) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (font.widthOfTextAtSize(candidate, size) > width && line) {
-        lines.push(line);
-        line = word;
-      } else line = candidate;
-    }
-    if (line) lines.push(line);
-  }
-  return lines;
-}
-
 export async function generateContractPdf(snapshot: CanonicalContractSnapshot, snapshotHash: string): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${snapshot.contract.number} – ${snapshot.contract.title}`);
@@ -39,8 +23,9 @@ export async function generateContractPdf(snapshot: CanonicalContractSnapshot, s
   pdf.setCreationDate(new Date(snapshot.generated_at));
   pdf.setModificationDate(new Date(snapshot.generated_at));
 
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const contents = JSON.stringify(snapshot);
+  const regular = await embedTextFont(pdf, contents);
+  const bold = await embedTextFont(pdf, contents, "bold");
   let page: PDFPage;
   let y: number;
 
@@ -56,7 +41,7 @@ export async function generateContractPdf(snapshot: CanonicalContractSnapshot, s
   const drawLines = (value: string, options?: { size?: number; font?: PDFFont; gapAfter?: number; color?: ReturnType<typeof rgb> }) => {
     const size = options?.size ?? BODY_SIZE;
     const font = options?.font ?? regular;
-    const lines = wrap(value, font, size, PAGE_WIDTH - MARGIN * 2);
+    const lines = wrapPdfText(value, font, size, PAGE_WIDTH - MARGIN * 2);
     ensure(Math.max(1, lines.length) * LINE_HEIGHT + (options?.gapAfter ?? 0));
     for (const line of lines) {
       page.drawText(line || " ", { x: MARGIN, y, size, font, color: options?.color ?? rgb(0.08, 0.12, 0.14) });
@@ -69,7 +54,7 @@ export async function generateContractPdf(snapshot: CanonicalContractSnapshot, s
     ensure(18);
     page.drawText(label, { x: MARGIN, y, size: 9, font: bold, color: rgb(0.25, 0.3, 0.32) });
     const rendered = text(value);
-    const lines = wrap(rendered, regular, 9, PAGE_WIDTH - MARGIN * 2 - 145);
+    const lines = wrapPdfText(rendered, regular, 9, PAGE_WIDTH - MARGIN * 2 - 145);
     lines.forEach((line, index) => page.drawText(line, { x: MARGIN + 145, y: y - index * 13, size: 9, font: regular }));
     y -= Math.max(16, lines.length * 13);
   };

@@ -1,4 +1,6 @@
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, rgb } from "pdf-lib";
+import { writableLines } from "../../../supabase/functions/_shared/pdf-text";
+import { embedTextFont } from "../pdf-font";
 import type { FrozenPdfTemplate } from "./pdf-field-template";
 
 export async function inspectTemplatePdf(bytes: Uint8Array) {
@@ -18,7 +20,7 @@ export async function renderPdfFields(bytes: Uint8Array, frozen: FrozenPdfTempla
   const sizes = await inspectTemplatePdf(bytes);
   if (JSON.stringify(sizes) !== JSON.stringify(frozen.template.pageSizes)) throw new Error("pdf_template_page_sizes_changed");
   const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const font = await embedTextFont(pdf, Object.values(frozen.values).join("\n"));
   for (const field of frozen.template.fields) {
     if (field.type === "signature") continue; // Left for the real signer; never auto-sign.
     const value = frozen.values[field.id];
@@ -28,7 +30,7 @@ export async function renderPdfFields(bytes: Uint8Array, frozen: FrozenPdfTempla
       const width = area.width * page.getWidth();
       const height = area.height * page.getHeight();
       // Reject overflow and unsupported glyphs, never silently clip customer data.
-      const lines = value.replace(/\r/g, "").split("\n");
+      const lines = writableLines(value, font);
       const lineHeight = field.fontSize * 1.2;
       if (lines.length * lineHeight > height || lines.some(line => font.widthOfTextAtSize(line, field.fontSize) > width - 4)) throw new Error(`pdf_template_text_overflow:${field.label}`);
       for (const [index, line] of lines.entries()) page.drawText(line, { x: area.x * page.getWidth() + 2, y: page.getHeight() * (1 - area.y) - field.fontSize - index * lineHeight, size: field.fontSize, font, color: rgb(0, 0, 0) });

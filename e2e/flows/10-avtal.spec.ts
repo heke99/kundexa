@@ -1,6 +1,7 @@
 // Från samtalet till kundens svar.
 import { answer, contractRow, createDraft, customerWithCall, deliveredEmail, interestedCall, quietHours, send, sentContract } from "../support/contracts";
 import { insertCustomers, visible } from "../support/forms";
+import { documentText } from "../support/pdf";
 import { Phone, providerEnded } from "../support/phone";
 import { signedInSeller } from "../support/sellers";
 import { asUser, cronUntil, db, must, providerRequests } from "../support/services";
@@ -127,6 +128,21 @@ test("en utgången länk går inte att acceptera, och svarsdatumet går att för
   await visitor.getByRole("button", { name: "Acceptera avtalet" }).click();
   await expect(visitor.getByText(/löpt ut|inte längre aktiv/).first()).toBeVisible();
   expect(await must(db.from("contract_acceptances").select("id").eq("contract_id", id))).toHaveLength(0);
+});
+
+test("namn med bokstäver utanför svenskan står rätt i avtalet och i beviset", async ({ seller: { page, person }, anonymous }) => {
+  const { customer, callId } = await customerWithCall(person, "a", "Łukasz Öberg-Petrović");
+  const id = await createDraft(page, { customerId: customer.id, callId });
+  await send(page, id, "email");
+  const { link } = await deliveredEmail(id);
+  await answer(await anonymous(), link, { name: "Ayşe Yıldız", decision: "Acceptera avtalet" });
+  await cronUntil("process-outbox", async () => (await must(db.from("evidence_packages").select("status").eq("contract_id", id))).length > 0, "Beviset skapas");
+  expect(await documentText(id, "generated_pdf")).toContain(customer.name);
+  const evidence = await documentText(id, "evidence_pdf");
+  const { seller_snapshot: issuer } = await must(db.from("contracts").select("seller_snapshot").eq("id", id).single());
+  expect(evidence).toContain(`${(issuer as { legal_name: string }).legal_name} och ${customer.name}`);
+  expect(evidence).toContain("Ayşe Yıldız");
+  expect(evidence, "det sista avsnittet får plats").toMatch(/Manifest SHA-256 ?[0-9a-f]{64}/);
 });
 
 test("en påminnelse skickas en gång", async ({ seller: { page, person } }) => {

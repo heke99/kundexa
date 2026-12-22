@@ -18,10 +18,11 @@ export async function interestedCall(tenantId: string, userId: string, customer:
 }
 
 /** En kund säljaren äger, med ett avtalsgrundande samtal. */
-export async function customerWithCall(person: Person, company: "a" | "b" = "a") {
+export async function customerWithCall(person: Person, company: "a" | "b" = "a", name?: string) {
   const { id: tenantId } = readWorld()[company];
   const [customer] = await insertCustomers(tenantId, 1);
-  await db.from("customers").update({ assigned_user_id: person.userId }).eq("id", customer.id).throwOnError();
+  if (name) customer.name = name;
+  await db.from("customers").update({ assigned_user_id: person.userId, display_name: customer.name, company_name: customer.name }).eq("id", customer.id).throwOnError();
   return { customer, callId: await interestedCall(tenantId, person.userId, customer) };
 }
 

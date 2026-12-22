@@ -2,6 +2,7 @@
 import { PDFDocument } from "pdf-lib";
 import { contractRow, createDraft, customerWithCall } from "../support/contracts";
 import { cron, cronUntil, db, localUrl, must, sentEmail, unique } from "../support/services";
+import { documentText } from "../support/pdf";
 import { expect, test, type Page } from "../support/test";
 import { card, expectMessage } from "../support/ui";
 import { world, type Person } from "../support/world";
@@ -76,10 +77,13 @@ test("kunden läser avtalet, ritar sin underskrift och avtalet blir signerat", a
   await visitor.goto(link);
   await expect(visitor.getByLabel("Avtalets sida 1")).toBeVisible();
   const submit = visitor.getByRole("button", { name: "Skriv under avtalet" });
-  await visitor.getByLabel("Ditt fullständiga namn").fill("Karin Kund");
+  await visitor.getByLabel("Ditt fullständiga namn").fill("Karin 😀");
   await visitor.getByRole("checkbox").check();
   await expect(submit, "utan ritad underskrift går det inte att skriva under").toBeDisabled();
   await drawSignature(visitor);
+  await submit.click();
+  await expect(visitor.getByText("Namnet innehåller ett tecken som inte kan skrivas i avtalet.")).toBeVisible();
+  await visitor.getByLabel("Ditt fullständiga namn").fill("Łucja Åkesson");
   await submit.click();
   await expect(visitor.getByRole("heading", { name: "Tack, din underskrift är mottagen." })).toBeVisible({ timeout: 30_000 });
 
@@ -90,6 +94,7 @@ test("kunden läser avtalet, ritar sin underskrift och avtalet blir signerat", a
   // Den signerade kopian finns och skickas till kunden.
   const documents = await must(db.from("contract_documents").select("document_type,storage_path").eq("contract_id", id));
   expect(documents.length).toBeGreaterThanOrEqual(3);
+  expect(await documentText(id, "signed_pdf")).toContain("Undertecknare: Łucja Åkesson");
   await cronUntil("process-outbox", async () => (await must(db.from("email_messages").select("status").eq("contract_id", id))).filter((row) => row.status === "sent").length >= 2, "Bekräftelsen skickas");
   await page.goto(`/app/contracts/${id}`);
   await expect(page.getByText("Signerad", { exact: false }).first()).toBeVisible();

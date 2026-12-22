@@ -1,5 +1,9 @@
 # Session log
 
+## 2026-12-22 Steg 1: felen som stoppar försäljningen
+
+Användaren bad om steg 1 och om att andra fel som dyker upp också rättas. Sex planerade och två nya fel rättades. Produktionen är bara läst: senaste migration `20261117192937`, `process-outbox` version 26, inga avtal och inga öppna jobb.
+
 ## 2026-12-22 Granskning av alla flöden och e2e-svit
 
 Användaren bad om granskning av alla flöden och därefter om prov av allting. Sviten i `e2e/` byggdes och kördes från noll fyra gånger. De två första avslöjade ett ordningsberoende i proven och KF-24. Den tredje avslöjade två prov som ibland föll. Den fjärde var ren. Publicerat på grenen `claude/optimistic-brahmagupta-e5jszi`, ingen PR. Rapporten är lämnad till användaren utanför repot. Inga ändringar i applikationskod, migrationer eller produktion.

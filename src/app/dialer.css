@@ -39,6 +39,7 @@
 .customer-identity p { margin:0; color:#718087; }
 .dialer-call-controls { min-height:105px; display:grid; place-items:center; align-content:center; gap:8px; margin:24px 0; }
 .call-button.hangup { background:#d63b49; }
+.call-button:disabled { opacity:.4; cursor:not-allowed; }
 .dialer-context-panel { padding:25px; background:#f8faf9; display:grid; gap:22px; align-content:start; }
 .dialer-context-panel h3 { display:flex; align-items:center; gap:7px; }
 .script-box { background:#102b26; color:#eef9f6; padding:18px; border-radius:13px; }

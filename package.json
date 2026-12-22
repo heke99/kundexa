@@ -40,6 +40,7 @@
     "test:pdf-fields": "rm -rf work/pdf-field-tests && tsc scripts/pdf-field-tests.ts --outDir work/pdf-field-tests --module commonjs --moduleResolution node --target ES2022 --esModuleInterop --skipLibCheck --strict --noEmit false --types node && node work/pdf-field-tests/scripts/pdf-field-tests.js"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
     "@pdf-lib/upng": "1.0.1",
     "@supabase/ssr": "0.12.3",
     "@supabase/supabase-js": "2.110.7",

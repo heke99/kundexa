@@ -1,5 +1,14 @@
 # Current state
 
+## 2026-12-22 Steg 1: felen som stoppar försäljningen
+
+Rättat på grenen `claude/optimistic-brahmagupta-e5jszi`, utan PR #57. Inget är infört i produktionen; det väntar på användarens klartecken.
+
+- KF-08, KF-10, KF-12, KF-14, KF-22 och KF-23 är rättade och deras prov är vanliga prov.
+- Två fel som upptäcktes under arbetet är också rättade: KF-25 (bevis-PDF:en oläslig och avklippt) och KF-26 (avtal och underskrift gick inte för namn som Łukasz och Petrović).
+- Ny migration: `20261222010000_external_manual_call_pgcrypto_path.sql`. Ny beroendepost: `@pdf-lib/fontkit` 1.1.1. Edge-funktion som måste deployas: `process-outbox`.
+- 17 kända fel återstår i `e2e/support/known-issues.ts`.
+
 ## 2026-12-22 Granskning av alla flöden och e2e-svit
 
 Granskad: `main` 18c75b2 och en lokal kopia av produktionens schema. Produktionen är bara läst. Ingen applikationskod och ingen migration är ändrad i passet.

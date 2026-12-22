@@ -28,6 +28,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("native_signature_submission_failed", { code: error instanceof Error ? error.message : "unknown" });
+    // Avvisas innan något sparats, så kunden kan rätta namnet och börja om.
+    if (error instanceof Error && error.message === "native_signing_unsupported_glyph") {
+      return Response.json({ error: "signer_name_unsupported" }, { status: 422, headers: { "Cache-Control": "no-store" } });
+    }
     return Response.json({ error: "signature_not_confirmed", message: "Underskriften kunde inte bekräftas. Försök igen med samma underskrift. Kontakta avsändaren om problemet kvarstår." }, { status: 409, headers: { "Cache-Control": "no-store" } });
   }
 }
