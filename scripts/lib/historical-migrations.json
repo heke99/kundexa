@@ -412,5 +412,25 @@
         "sha256": "dc9d89cb7536c8a83a6350b247b0c388f62f182203608b8158a7b3737281731e"
       }
     ]
+  },
+  {
+    "deployed_version": "20261222184944",
+    "statements_sha256": "95acbbf515327b7a71614afbc1aed07280dc3375165dc8a6bcdcfc42a7616c47",
+    "files": [
+      {
+        "name": "202607150001_default_api_privileges.sql",
+        "sha256": "95acbbf515327b7a71614afbc1aed07280dc3375165dc8a6bcdcfc42a7616c47"
+      }
+    ]
+  },
+  {
+    "deployed_version": "20261222191111",
+    "statements_sha256": "01a472138f29ae677c655e747744c84f665b7e203819a94b33e27804cb879963",
+    "files": [
+      {
+        "name": "20261222090000_locks_that_wait_for_each_other.sql",
+        "sha256": "01a472138f29ae677c655e747744c84f665b7e203819a94b33e27804cb879963"
+      }
+    ]
   }
 ]

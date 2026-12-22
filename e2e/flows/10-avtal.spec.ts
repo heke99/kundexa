@@ -221,6 +221,19 @@ test("säljaren kan inte ändra priset, inte ens genom att kringgå formuläret"
   expect(await must(db.from("contracts").select("id").eq("customer_id", customer.id))).toHaveLength(0);
 });
 
+test("flera avtal på samma produkt går att skapa i samma ögonblick", async ({ as }) => {
+  const first = await as("a");
+  const customers = await insertCustomers(world.a.id, 6);
+  const pages = [first, ...await Promise.all(customers.slice(1).map(() => first.context().newPage()))];
+  await Promise.all(pages.map(async (page, index) => {
+    await page.goto(`/app/contracts/new?customer_id=${customers[index].id}`);
+    await page.locator('select[name="product_id"]').selectOption(world.a.product!.id);
+  }));
+  // Avtalen låste varandra i databasen och försöktes igen utan slut, tills ingen kunde använda Kundexa.
+  await Promise.all(pages.map((page) => page.getByRole("button", { name: "Skapa avtalet och visa det" }).click()));
+  await Promise.all(pages.map((page) => expect(page).toHaveURL(/\/app\/contracts\/[0-9a-f-]{36}/)));
+});
+
 test("ett samtal utanför Kundexa registreras för hand och räcker för att skicka avtalet", async ({ seller: { page, person } }) => {
   const [customer] = await insertCustomers(world.a.id, 1);
   await db.from("customers").update({ assigned_user_id: person.userId }).eq("id", customer.id).throwOnError();

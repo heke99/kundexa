@@ -889,6 +889,10 @@ console.log('PASS: complaint search by customer/national phone/seller/time, stab
     const args=call.includes('$2')?[T1,customer]:[T1];
     await refused(foreign,`select ${call}`,args,'permission denied');await refused(ownerId,`select ${call}`,args,'permission denied');
   }
+  // A row that a new child row already points at may not be asked for FOR UPDATE
+  // afterwards: two callers then wait for each other, and the API retries for ever.
+  const lateLocks=(await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.prokind='f' and (p.prosrc ~* 'from public\\.products [^;]*for update' or (p.proname='apply_resend_delivery_event' and p.prosrc ~* 'from public\\.email_messages [^;]*for update'))")).rows;
+  expect(lateLocks.length===0,`Locks that can wait for each other: ${lateLocks.map(item=>item.proname).join(', ')}`);
   await db.exec('reset role;');
   console.log('PASS: contract switches, chosen sales days, unsubscribe per company, and internal helpers closed to signed-in users.');
 }

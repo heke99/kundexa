@@ -90,6 +90,8 @@ test("den som glömt sitt lösenord kan återställa det", async ({ as, anonymou
   const page = await anonymous();
   await page.goto("/login");
   await page.getByRole("link", { name: /glömt/i }).click();
+  // Inloggningen har också ett fält som heter E-post.
+  await expect(page.getByRole("heading", { name: "Glömt lösenord" })).toBeVisible();
   await page.getByLabel("E-post").fill(email);
   await page.getByRole("button", { name: "Skicka engångskod" }).click();
   await expectMessage(page, "Om kontot finns");

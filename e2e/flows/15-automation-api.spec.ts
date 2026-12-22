@@ -97,8 +97,9 @@ test("en webhook vars namn pekar in i ett internt nät levereras aldrig", async 
   await form.getByRole("button", { name: "Skapa endpoint" }).click();
   await expect(page.locator(".notice code", { hasText: "whsec_" })).toBeVisible();
   const endpoint = await must(db.from("webhook_endpoints").select("id").eq("tenant_id", world.b.id).eq("name", host).single());
-  await insertCustomers(world.b.id, 1);
-  const deliveries = () => must(db.from("webhook_deliveries").select("id").eq("endpoint_id", endpoint.id));
+  const [customer] = await insertCustomers(world.b.id, 1);
+  // Andra prov lägger till kunder i samma företag samtidigt.
+  const deliveries = async () => (await must(db.from("webhook_deliveries").select("id,payload").eq("endpoint_id", endpoint.id))).filter((row) => JSON.stringify(row.payload).includes(customer.id));
   await expect.poll(async () => (await deliveries()).length).toBe(1);
   const [delivery] = await deliveries();
   const job = () => must(db.from("outbox_jobs").select("attempts,last_error").eq("aggregate_id", delivery.id).single());

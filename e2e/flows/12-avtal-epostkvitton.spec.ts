@@ -24,6 +24,18 @@ test("levererat och öppnat följer med till avtalet", async ({ seller: { page, 
   await expect(page.getByText("Öppnad", { exact: false }).first()).toBeVisible();
 });
 
+test("kvitton för samma mejl i samma ögonblick tas alla emot", async ({ seller: { page, person } }) => {
+  const { id } = await sentContract(page, person);
+  await deliveredEmail(id);
+  const email = await providerId(id);
+  const receipts = await Promise.all(["sent", "delivered", "opened", "sent", "delivered", "opened"].map((type) => resendEvent(world.a.id, `email.${type}`, email)));
+  expect(receipts.map((receipt) => receipt.status)).toEqual([200, 200, 200, 200, 200, 200]);
+  expect(await must(db.from("email_delivery_events").select("id,email_messages!inner(contract_id)").eq("email_messages.contract_id", id))).toHaveLength(6);
+  // Vilket av dem som hände sist är slump här. Nästa kvitto räknas som vanligt.
+  expect((await resendEvent(world.a.id, "email.opened", email)).status).toBe(200);
+  expect(await delivery(id)).toBe("opened");
+});
+
 test("ett mejl som studsar syns som misslyckat, så att säljaren kan agera", async ({ seller: { page, person } }) => {
   const { id } = await sentContract(page, person);
   await deliveredEmail(id);
