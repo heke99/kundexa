@@ -402,5 +402,15 @@
         "sha256": "fd300eef323ba9f3353df89b28afb2b00d891a0cf15d1931375914c78391d2e9"
       }
     ]
+  },
+  {
+    "deployed_version": "20261222184356",
+    "statements_sha256": "dc9d89cb7536c8a83a6350b247b0c388f62f182203608b8158a7b3737281731e",
+    "files": [
+      {
+        "name": "20261222080000_callbacks_switches_and_unsubscribe.sql",
+        "sha256": "dc9d89cb7536c8a83a6350b247b0c388f62f182203608b8158a7b3737281731e"
+      }
+    ]
   }
 ]

@@ -23,7 +23,7 @@ await assert.rejects(verifyDeploymentSchema({...input,request:async()=>{throw Er
 console.log('PASS: catalog-only deploy preflight, explicit project, native migration inventory, missing/invalid/error/oversized responses fail before mutation.');
 
 const proofs=await verifiedHistoricalMigrations(new URL('../supabase/migrations/',import.meta.url));
-assert.equal(proofs.length,40);assert.equal(proofs.flatMap(p=>p.covered_versions).length,41);
+assert.equal(proofs.length,41);assert.equal(proofs.flatMap(p=>p.covered_versions).length,42);
 const proof={deployed_version:'99',statements_sha256:'a'.repeat(64),covered_versions:['1','2']};
 assert.deepEqual(missingMigrationVersions(['1','2','3'],[{version:'99',statements_sha256:'a'.repeat(64)}],[proof]),['3']);
 assert.throws(()=>missingMigrationVersions(['1'],[{version:'99',statements_sha256:'b'.repeat(64)}],[proof]),/proof_mismatch/);
