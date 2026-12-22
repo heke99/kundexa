@@ -10,7 +10,9 @@ export async function verifyPostgisExtentPrivileges(db) {
   const signatures=['public.st_estimatedextent(text,text)','public.st_estimatedextent(text,text,text)','public.st_estimatedextent(text,text,text,boolean)'];
   await db.exec('begin');
   try {
-    await db.exec(`create role extent_declared_role nologin;
+    // The stand-ins start with PUBLIC only, whatever the project grants by default.
+    await db.exec(`alter default privileges for role postgres in schema public revoke execute on functions from anon,authenticated,service_role;
+      create role extent_declared_role nologin;
       create function public.st_estimatedextent(text,text) returns text language sql security definer set search_path=public as $$ select 'extent-two'::text $$;
       create function public.st_estimatedextent(text,text,text) returns text language sql security definer set search_path=public as $$ select 'extent-three'::text $$;
       create function public.st_estimatedextent(text,text,text,boolean) returns text language sql security definer set search_path=public as $$ select 'extent-four'::text $$;

@@ -11,6 +11,12 @@ const migrationVersions = migrations.map((name) => name.match(/^(\d+)_/)?.[1] ??
 assert.ok(migrationVersions.every(Boolean), "Every migration filename must start with a numeric version");
 assert.equal(new Set(migrationVersions).size, migrationVersions.length, "Migration versions must be unique");
 for (let i = 1; i < migrations.length; i++) assert.ok(migrations[i] > migrations[i - 1], "Migrations must be ordered");
+// `[auth.email] enable_signup = false` turns off every e-mail login, not only
+// registration. Registration is closed by the switch in `[auth]`.
+const authConfig = await readFile(join(root, "supabase/config.toml"), "utf8");
+assert.match(authConfig, /\n\[auth\]\n(?:(?!\[).*\n)*?enable_signup = false\n/, "Self-registration must stay closed");
+assert.match(authConfig, /\n\[auth\.email\]\nenable_signup = true\n/, "supabase/config.toml would turn off every e-mail login");
+
 const sql = (await Promise.all(migrations.map((name) => readFile(join(migrationDir, name), "utf8")))).join("\n");
 
 for (const table of [

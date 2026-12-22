@@ -25,24 +25,10 @@ function prepare() {
   const migrations = process.env.E2E_MIGRATIONS_DIR ?? path.join(repoRoot, "supabase/migrations");
   if (!existsSync(migrations)) throw new Error(`Migrationsmappen finns inte: ${migrations}`);
   cpSync(migrations, path.join(target, "migrations"), { recursive: true });
-  // Produktionsprojektet skapades när Supabase gav API-rollerna rättigheter på
-  // nya tabeller och funktioner automatiskt, och migrationerna räknar med det.
-  // Nya projekt gör inte det längre, så här återskapas produktionens förval.
-  writeFileSync(path.join(target, "migrations/00000000000000_e2e_production_default_privileges.sql"), `
-alter default privileges for role postgres in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges for role postgres in schema public grant execute on functions to anon, authenticated, service_role;
-`);
   // Testerna loggar in och öppnar inbjudningar tätare än en människa gör, och
   // alla kommer från samma adress. Spärren mot det är Supabase egen och är
   // inte det som prövas här.
-  //
-  // `[auth.email] enable_signup = false` stänger av all inloggning med e-post,
-  // inte bara registrering. Produktionen har den påslagen; registreringen är
-  // stängd med `[auth] enable_signup = false`.
-  //
-  const config = readFileSync(path.join(repoRoot, "supabase/config.toml"), "utf8")
-    .replace(/(\[auth\.email\]\nenable_signup = )false/, "$1true");
+  const config = readFileSync(path.join(repoRoot, "supabase/config.toml"), "utf8");
   writeFileSync(path.join(target, "config.toml"), `${config.trimEnd()}
 
 [auth.rate_limit]

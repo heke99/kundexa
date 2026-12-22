@@ -17,6 +17,7 @@ enabled = true
 port = 54323
 api_url = "http://127.0.0.1"
 
+# Stänger självregistreringen. Konton skapas bara genom en inbjudan.
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
@@ -25,8 +26,10 @@ jwt_expiry = 3600
 enable_signup = false
 enable_anonymous_sign_ins = false
 
+# Styr all inloggning med e-post, inte bara registreringen. `false` här stänger
+# ute alla användare.
 [auth.email]
-enable_signup = false
+enable_signup = true
 
 [auth.email.template.invite]
 subject = "Du är inbjuden till Kundexa"
@@ -52,3 +55,13 @@ file_size_limit = "50MiB"
 enabled = true
 policy = "per_worker"
 inspector_port = 8083
+
+# Gäller bara när filen skickas till produktionen med `supabase config push`.
+# Utan den hade länkarna i inbjudningar och återställda lösenord gått till
+# localhost. Läs skillnaden som kommandot visar innan du svarar ja.
+[remotes.production]
+project_id = "lhvifuxcqghtbiulzkrf"
+
+[remotes.production.auth]
+site_url = "https://www.kundexa.se"
+additional_redirect_urls = ["https://www.kundexa.se/auth/callback", "https://www.kundexa.se/auth/confirm", "https://www.kundexa.se/reset-password"]

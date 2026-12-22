@@ -79,7 +79,7 @@ export function canonicalAppBaseUrl() {
   const value = publicEnv().NEXT_PUBLIC_APP_URL;
   if (!isUsablePublicAppUrl(value)) {
     throw new Error(
-      "NEXT_PUBLIC_APP_URL måste vara en publik HTTPS-adress i staging/production (t.ex. https://kundexa.se).",
+      "NEXT_PUBLIC_APP_URL måste vara en publik HTTPS-adress i staging/production (t.ex. https://www.kundexa.se).",
     );
   }
   return value.replace(/\/$/, "");
@@ -99,7 +99,7 @@ export function canonicalAppBaseUrl() {
  */
 export function expectedWebhookUrl() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-  const base = appUrl && isUsablePublicAppUrl(appUrl) ? appUrl.replace(/\/$/, "") : "https://kundexa.se";
+  const base = appUrl && isUsablePublicAppUrl(appUrl) ? appUrl.replace(/\/$/, "") : "https://www.kundexa.se";
   return `${base}/api/webhooks/sinch`;
 }
 

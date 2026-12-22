@@ -56,13 +56,13 @@ withEnv({ NEXT_PUBLIC_APP_URL: "https://www.kundexa.se" }, () => {
 // aldrig levererar -- och inget samtal får någonsin sitt utfall.
 for (const unusable of ["http://localhost:3000", "http://127.0.0.1:3000", "https://kundexa.local"]) {
   withEnv({ NEXT_PUBLIC_APP_URL: unusable, VERCEL_ENV: "production" }, () => {
-    assert.equal(expectedWebhookUrl(), "https://kundexa.se/api/webhooks/sinch");
+    assert.equal(expectedWebhookUrl(), "https://www.kundexa.se/api/webhooks/sinch");
   });
 }
 
 // En trasig URL faller tillbaka oavsett körmiljö: den går inte att tolka alls.
 withEnv({ NEXT_PUBLIC_APP_URL: "inte-en-url" }, () => {
-  assert.equal(expectedWebhookUrl(), "https://kundexa.se/api/webhooks/sinch");
+  assert.equal(expectedWebhookUrl(), "https://www.kundexa.se/api/webhooks/sinch");
 });
 
 // Lokalt är localhost rätt svar. En utvecklingsmiljö som pekar på produktionen

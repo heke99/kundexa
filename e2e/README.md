@@ -4,6 +4,9 @@ Svarar på frågan "fungerar allt?". Proven styr en riktig webbläsare genom hel
 Kundexa och kontrollerar efteråt vad som hamnade i databasen, i mejlet och hos
 leverantören.
 
+Proven körs automatiskt på varje PR mot `main` och efter varje push till `main`
+(`.github/workflows/e2e.yml`).
+
 Inget lämnar datorn. Databasen är en lokal kopia, och Sinch, Resend och kundernas
 servrar är ersatta av en låtsasleverantör (`support/provider-stub.mjs`). Riktiga
 kunder, nummer och pengar berörs aldrig.

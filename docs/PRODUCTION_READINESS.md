@@ -13,7 +13,7 @@ Vercel-projektet `kundexa` i teamet `div3rsa`.
 
 ## 1. Kanonisk domän
 
-Produkten körs på **kundexa.se**. `app.kundexa.se` är utfasat och finns inte i DNS.
+Produkten körs på **www.kundexa.se**, och `kundexa.se` omdirigerar dit. `app.kundexa.se` är utfasat och finns inte i DNS.
 
 - [x] Ingen kodväg, env-mall eller aktuell driftdokumentation refererar `app.kundexa.se`
       Evidens: `grep -rn "app\.kundexa\.se" src supabase scripts docs .env.example` ger noll träffar.
@@ -34,11 +34,10 @@ Produkten körs på **kundexa.se**. `app.kundexa.se` är utfasat och finns inte 
       som inte har med länkar att göra.
 - [x] Den faktiskt konfigurerade bas-URL:en är observerbar utifrån
       Evidens: `checks.appBaseUrl` och `checks.appBaseUrlUsable` i `GET /api/ready`.
-- [ ] `kundexa.se` serveras direkt i stället för att 308-omdirigera till `www.kundexa.se`
-      Kräver Vercel-dashboard, se *Externa åtgärder*.
-- [ ] `NEXT_PUBLIC_APP_URL` och `APP_URL` är satta till
-      `https://kundexa.se` i Vercel Production och Supabase Edge Secrets
-      Kräver dashboard-access, se *Externa åtgärder*.
+- [x] `NEXT_PUBLIC_APP_URL` är `https://www.kundexa.se` i produktionen
+      Evidens: `checks.appBaseUrl` i `GET /api/ready`, läst 2026-12-22.
+- [x] `APP_URL` i Supabase Edge Secrets är samma adress
+      Evidens: `checks.delivery.linkHostAligned` är `true` i `GET /api/ready`, läst 2026-12-22.
 
 ## 2. Databas: repo mot live
 
@@ -150,33 +149,14 @@ Uppsättningen i detalj står i `docs/integrations/telefoni.md`.
 
 Detta kan inte lösas med kod- eller databasaccess härifrån.
 
-### 1. Gör `kundexa.se` till primär domän i Vercel
+### 1–2. Utgår: adressen är `https://www.kundexa.se`
 
-- **Vad saknas:** `kundexa.se` svarar `308 → https://www.kundexa.se/`. Appen serveras alltså
-  på `www`, inte på den domän produkten ska ligga på.
-- **Varför kod inte löser det:** omdirigeringen sker i Vercels domänlager före appen. En
-  `next.config`-redirect från `www` till apex skulle kollidera med den och loopa.
-  MCP-integrationen exponerar inga domän- eller env-verktyg.
-- **Åtgärd:** i Vercel → projekt `kundexa` → Settings → Domains: sätt `kundexa.se` som
-  primär och ändra `www.kundexa.se` till *Redirect to kundexa.se*.
-- **Verifiering efteråt:** `curl -sI https://kundexa.se/api/health` ska ge `200`, och
-  `curl -sI https://www.kundexa.se/` ska ge `308` mot `https://kundexa.se/`.
+Produkten ligger på `www`. `kundexa.se` svarar `308` dit, vilket räcker för den som skriver
+adressen för hand. `NEXT_PUBLIC_APP_URL` och `APP_URL` ska vara `https://www.kundexa.se`, och
+`GET /api/ready` ska visa `"appBaseUrl":"https://www.kundexa.se"`.
 
-Redirecten är inte kosmetisk. Callback-adressen registreras för hand hos leverantören,
-och en leverans som möter en 308 tappas av varje avsändare som inte följer redirect.
-Då får samtalet aldrig sitt utfall.
-
-### 2. Sätt bas-URL:erna till `https://kundexa.se`
-
-- **Vad saknas:** `GET /api/ready` svarar `"appBaseUrl":"https://www.kundexa.se"`. Appen
-  bygger alltså länkar för `www` medan produkten ska ligga på apex.
-- **Varför kod inte löser det:** det är miljövariabler i Vercel och Supabase, inte i repot.
-- **Åtgärd:** sätt `NEXT_PUBLIC_APP_URL` till `https://kundexa.se` i Vercel
-  Production/Preview och `APP_URL` via `supabase secrets set`. Callback-adressen härleds
-  numera ur app-URL:en och kan inte sättas oberoende, så det finns ingen andra variabel
-  att hålla i synk.
-- **Verifiering efteråt:** `curl -s https://kundexa.se/api/ready` ska visa
-  `"appBaseUrl":"https://kundexa.se"` och `"appBaseUrlUsable":true`.
+En adress som registreras hos en leverantör ska alltid ha `www`. En leverans som möter en 308
+tappas av varje avsändare som inte följer omdirigeringen, och då får samtalet aldrig sitt utfall.
 
 ### 3. Registrera callback-adressen hos leverantören
 
@@ -185,7 +165,7 @@ Då får samtalet aldrig sitt utfall.
 - **Varför kod inte löser det:** det finns ingen endpoint att registrera den med, så
   koden kan bara rapportera vilken adress den borde vara.
 - **Åtgärd:** sätt callback-URL:en till värdet i `checks.webhookUrl` från
-  `GET /api/ready`, alltså `https://kundexa.se/api/webhooks/sinch`.
+  `GET /api/ready`, alltså `https://www.kundexa.se/api/webhooks/sinch`.
 - **Verifiering efteråt:** ett testsamtal ska ge rader i `provider_webhook_events` med
   `provider='sinch'`, och samtalets status ska röra sig utan att någon rör databasen.
 
