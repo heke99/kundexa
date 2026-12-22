@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { authorizeRealtime } from "@/lib/supabase/realtime";
 
 // `router.refresh()` re-runs the whole server render for the current route. These five
 // tables are the busiest in the product — every seller's dial writes `calls` several times
@@ -51,15 +52,21 @@ export function RealtimeRefresh() {
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
-    let channel = supabase.channel(`workspace:${pathname}`);
-    for (const table of ["calls", "activities", "customer_list_members", "customer_lists", "sales_orders"] as const) {
-      channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
-    }
-    channel.subscribe();
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    void authorizeRealtime(supabase).then((authorized) => {
+      if (!active || !authorized) return;
+      channel = supabase.channel(`workspace:${pathname}:${crypto.randomUUID()}`);
+      for (const table of ["calls", "activities", "customer_list_members", "customer_lists", "sales_orders"] as const) {
+        channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
+      }
+      channel.subscribe();
+    });
     return () => {
+      active = false;
       if (timer) clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      void supabase.removeChannel(channel);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [pathname, router]);
   return null;

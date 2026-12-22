@@ -800,6 +800,9 @@ console.log("Contract e-mail is sent in the name of the legal entity that issued
     assert.ok(source.includes(`disabled={!${flag}`) || source.includes(`!${flag} ||`),
       `${file} lets the seller dial before the webphone has registered.`);
   }
+  // Flaggan bar tidigare serverns besked om företaget, inte om telefonen i fliken.
+  const hook = readFileSync(base + "src/hooks/use-dialer.ts", "utf8");
+  assert.match(hook, /const registered = manualReady && phoneReady;/, "`registered` must also require the webphone in this tab to be registered.");
 }
 console.log("No dialer lets the seller call before the webphone has registered.");
 

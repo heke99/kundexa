@@ -194,7 +194,7 @@ const pgcryptoSearchPath = await db.query(`
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public'
     and p.prosecdef
-    and pg_get_functiondef(p.oid) ~ '(digest|hmac|gen_salt|crypt|pgp_sym_)\\('
+    and pg_get_functiondef(p.oid) ~ '(digest|hmac|gen_salt|gen_random_bytes|crypt|pgp_sym_)\\('
     and not exists (
       select 1 from unnest(coalesce(p.proconfig, array[]::text[])) c
       where c like 'search_path=%' and c like '%extensions%'

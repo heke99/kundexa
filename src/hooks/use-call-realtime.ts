@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { authorizeRealtime } from "@/lib/supabase/realtime";
 
 const terminalStatuses = new Set([
   "completed",
@@ -102,15 +103,27 @@ export function useCallRealtime(callId: string | null, onTerminal: (status: stri
       if (!active || terminalHandled.current === activeCallId || reconnectTimer) return;
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
-        connectRealtime();
+        void connectRealtime();
       }, delay);
     }
 
-    function connectRealtime() {
+    async function connectRealtime() {
       if (!active || terminalHandled.current === activeCallId) return;
       if (channel) void supabase.removeChannel(channel);
+      channel = null;
       updateConnectionState("connecting");
-      channel = supabase.channel(`call:${activeCallId}`).on("postgres_changes", {
+      const authorized = await authorizeRealtime(supabase);
+      if (!active || terminalHandled.current === activeCallId) return;
+      if (!authorized) {
+        updateConnectionState("degraded");
+        scheduleReconnect();
+        return;
+      }
+      // Eget namn per anslutning: biblioteket lämnar annars tillbaka den gamla
+      // kanalen med samma namn medan den fortfarande stängs.
+      const current = supabase.channel(`call:${activeCallId}:${crypto.randomUUID()}`);
+      channel = current;
+      current.on("postgres_changes", {
         event: "UPDATE",
         schema: "public",
         table: "calls",
@@ -118,7 +131,7 @@ export function useCallRealtime(callId: string | null, onTerminal: (status: stri
       }, (payload) => {
         applyStatus(String((payload.new as { status?: string }).status ?? ""));
       }).subscribe((channelStatus) => {
-        if (!active) return;
+        if (!active || channel !== current) return;
         if (channelStatus === "SUBSCRIBED") {
           if (reconnectTimer) clearTimeout(reconnectTimer);
           reconnectTimer = null;
@@ -132,7 +145,7 @@ export function useCallRealtime(callId: string | null, onTerminal: (status: stri
       });
     }
 
-    connectRealtime();
+    void connectRealtime();
 
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void fetchCurrentStatus();

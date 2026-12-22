@@ -58,6 +58,19 @@ assert.equal(reminderTime.inQuietHours(new Date("2026-07-27T20:30:00.000Z"), "UT
 assert.equal(reminderTime.inQuietHours(new Date("2026-07-27T07:30:00.000Z"), "UTC", "20:00", "08:00"), true);
 assert.equal(reminderTime.inQuietHours(new Date("2026-07-27T12:00:00.000Z"), "UTC", "20:00", "08:00"), false);
 assert.equal(reminderTime.inQuietHours(new Date("2026-07-27T10:00:00.000Z"), "UTC", "09:00", "17:00"), true);
+assert.equal(reminderTime.inQuietHours(new Date("2026-07-27T10:00:00.000Z"), "UTC", "08:00", "08:00"), false, "The same start and end is no quiet time, not a whole day of it");
+// Nästa försök ska ske när den tysta tiden är slut, på företagets klocka och över midnatt.
+for (const [at, timezone, end, expected] of [
+  ["2026-07-27T20:30:15.900Z", "UTC", "08:00:00", "2026-07-28T08:00:00.900Z"],
+  ["2026-07-27T18:30:00.000Z", "Europe/Stockholm", "08:00:00", "2026-07-28T06:00:00.000Z"],
+  ["2026-12-22T22:59:59.000Z", "Europe/Stockholm", "08:00:00", "2026-12-23T07:00:00.000Z"],
+  ["2026-12-23T06:59:30.000Z", "Europe/Stockholm", "08:00:00", "2026-12-23T07:00:00.000Z"],
+]) {
+  const seconds = reminderTime.secondsUntilQuietHoursEnd(new Date(at), timezone, end);
+  const next = new Date(Date.parse(at) + seconds * 1_000);
+  assert.equal(next.toISOString(), expected);
+  assert.equal(reminderTime.inQuietHours(next, timezone, "20:00", end), false, "The next attempt must fall outside quiet hours");
+}
 
 const resendStatusSource = await readFile(new URL("../src/lib/contracts/resend-status.ts", import.meta.url), "utf8");
 const resendStatus = await importSource(resendStatusSource, "resend-status.ts");

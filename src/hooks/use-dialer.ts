@@ -74,7 +74,7 @@ export function useDialerPanel() {
   const pendingRequest = useRef<Record<string, unknown> | null>(null);
   const sdkStarted = useRef(new Set<string>());
   const { start: startWebphone } = webphone;
-  const [registered, setRegistered] = useState(false);
+  const [manualReady, setManualReady] = useState(false);
   const [automaticReady, setAutomaticReady] = useState(false);
   const [activeCallId, setActiveCallId] = useState<string | null>(null);
   const [calling, setCalling] = useState(false);
@@ -87,13 +87,13 @@ export function useDialerPanel() {
       .then(async (response) => {
         const data = await response.json() as StatusResponse;
         if (!active) return;
-        setRegistered(Boolean(response.ok && data.manualReady));
+        setManualReady(Boolean(response.ok && data.manualReady));
         setAutomaticReady(Boolean(response.ok && data.automaticReady));
         setStatus(response.ok ? telephonyStatusMessage(data) : publicTelephonyMessage(data.errorMessage ?? "Telefonistatus kunde inte hämtas"));
       })
       .catch(() => {
         if (active) {
-          setRegistered(false);
+          setManualReady(false);
           setAutomaticReady(false);
           setStatus("Telefonistatus kunde inte hämtas");
         }
@@ -259,8 +259,17 @@ export function useDialerPanel() {
     }
   }, []);
 
+  // Serverns besked säger att företaget får ringa. Att just den här fliken kan
+  // ringa vet bara webbtelefonen, och båda krävs innan ringknappen öppnas.
+  const phonePhase = webphone.state.phase;
+  const phoneReady = phonePhase === "ready" || phonePhase === "calling";
+  const registered = manualReady && phoneReady;
+  const shownStatus = !manualReady || phoneReady ? status
+    : webphone.state.phase === "unavailable" ? webphone.state.message
+      : "Webbtelefonen startar…";
+
   return {
-    activeCallId, registered, automaticReady, calling, ending, status,
+    activeCallId, registered, automaticReady, calling, ending, status: shownStatus,
     startCall, markEnded, endCall,
     webphone: webphone.state, startWebphone: webphone.start, hangupWebphone: webphone.hangup,
     // Ljudkontrollerna kommer från webbtelefonen och inte härifrån: det är den

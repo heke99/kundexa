@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.7";
 import { permanentResendFailure } from "../_shared/outbox-policy.ts";
 import { decryptJson } from "../_shared/crypto.ts";
-import { inQuietHours } from "../_shared/reminder-time.ts";
+import { inQuietHours, secondsUntilQuietHoursEnd } from "../_shared/reminder-time.ts";
 import { DEFAULT_SMS_PROVIDER, smsProviderFor, type SmsProviderCredentials } from "../_shared/sms-provider.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -126,6 +126,32 @@ async function contractIssuerName(tenantId: string, contractId: string | null, f
 }
 
 /**
+ * Vart kundens svar ska gå när meddelandet inte självt säger det.
+ *
+ * Avtalsutskicket sätter svarsadressen när det köas. Fria mejl, automationer,
+ * påminnelser och bekräftelser gjorde det inte, så kundens svar gick till Kundexas
+ * avsändaradress och nådde aldrig företaget. Adressen är det utställande bolagets
+ * för ett avtal och annars företagets standardbolag. Saknar bolaget adress sätts
+ * ingen alls; svaren ska inte styras till ett annat bolag.
+ */
+async function companyReplyAddress(tenantId: string, contractId: string | null) {
+  let legalEntityId: string | null = null;
+  if (contractId) {
+    const { data, error } = await supabase.from("contracts")
+      .select("legal_entity_id").eq("tenant_id", tenantId).eq("id", contractId).maybeSingle();
+    if (error) throw new Error(`contract_issuer_read_failed:${error.code ?? "unknown"}`);
+    legalEntityId = data?.legal_entity_id ?? null;
+  }
+  const companies = supabase.from("tenant_legal_entities").select("email").eq("tenant_id", tenantId);
+  const { data: company, error } = await (legalEntityId
+    ? companies.eq("id", legalEntityId)
+    : companies.eq("is_default", true).eq("active", true)).maybeSingle();
+  if (error) throw new Error(`reply_address_read_failed:${error.code ?? "unknown"}`);
+  const address = String(company?.email ?? "").trim();
+  return /^\S+@\S+\.\S+$/.test(address) ? address : null;
+}
+
+/**
  * Vilken SMS-leverantör tenanten skickar genom, och med vilka nycklar.
  *
  * Returnerar porten, aldrig en namngiven klient: resten av jobbet ska inte
@@ -184,14 +210,12 @@ async function getEmailConfig(tenantId: string) {
   const address = globalEmailFromAddress;
   // Namnet är företagets registrerade, inte en kopia i integrationsraden. Den
   // kopian gick att skriva in för hand en gång och blev sedan liggande: byter
-  // bolaget namn följer utskicken inte med. Svarsadressen sätts på meddelandet
-  // när det köas, ur avtalets utställande bolag -- den hör till avtalet, inte
-  // till integrationen.
+  // bolaget namn följer utskicken inte med. Svarsadressen hör inte heller hit:
+  // den är bolagets, se `companyReplyAddress`.
   const fromName = cleanHeaderName(String(tenant.legal_name ?? globalEmailFromName));
-  const replyTo = null;
   if (!apiKey) throw new Error("permanent_email_provider_not_configured");
   if (!/^\S+@\S+\.\S+$/.test(address)) throw new Error("permanent_email_from_address_invalid");
-  return { apiKey, address, replyTo, fromName, formattedFrom: `${fromName} <${address}>`, tenant, integrationId: data.id };
+  return { apiKey, address, fromName, formattedFrom: `${fromName} <${address}>`, tenant, integrationId: data.id };
 }
 
 async function processSms(job: Job) {
@@ -325,12 +349,13 @@ async function processEmail(job: Job) {
   // agreement, on the first delivery and on every reminder alike.
   const issuerName = await contractIssuerName(job.tenant_id, email.contract_id ?? null, config.fromName);
   const senderIdentity = `${cleanHeaderName(issuerName)} <${config.address}>`;
+  const replyTo = email.reply_to_addresses?.[0] || await companyReplyAddress(job.tenant_id, email.contract_id ?? null);
   const attachments = await resolveEmailAttachments(email as Record<string, unknown>, job.tenant_id);
   const preparedPayload = {
       from: senderIdentity,
       to: email.to_addresses,
       cc: email.cc_addresses?.length ? email.cc_addresses : undefined,
-      bcc: email.bcc_addresses?.length ? email.bcc_addresses : undefined, reply_to: email.reply_to_addresses?.[0] || config.replyTo || undefined,
+      bcc: email.bcc_addresses?.length ? email.bcc_addresses : undefined, reply_to: replyTo || undefined,
       subject: email.subject, text: email.body_text, html: email.body_html || undefined, attachments: attachments.length ? attachments : undefined,
       tags: [{ name: "category", value: String(email.purpose ?? "transactional").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 50) }],
   };
@@ -387,6 +412,11 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? character);
 }
 
+/** Ett jobb som inte gick fel, bara kom för tidigt, och som vet när det ska försöka igen. */
+class RetryLater extends Error {
+  constructor(message: string, readonly delaySeconds: number) { super(message); }
+}
+
 async function processContractReminder(job: Job) {
   const reminderId = String(job.payload.reminder_id ?? job.aggregate_id ?? "");
   const { data: reminder, error } = await supabase.from("contract_reminders").select("*")
@@ -405,8 +435,11 @@ async function processContractReminder(job: Job) {
     return;
   }
   const timezone = policy?.timezone ?? "Europe/Stockholm";
-  if (policy && inQuietHours(new Date(), timezone, String(policy.quiet_hours_start), String(policy.quiet_hours_end))) {
-    throw new Error("reminder_quiet_hours_retry");
+  const now = new Date();
+  if (policy && inQuietHours(now, timezone, String(policy.quiet_hours_start), String(policy.quiet_hours_end))) {
+    // Ett försök i timmen tog slut på försöken före morgonen, och påminnelsen
+    // gavs upp. Ett försök per natt räcker: nästa sker när den tysta tiden är slut.
+    throw new RetryLater("reminder_quiet_hours_retry", secondsUntilQuietHoursEnd(now, timezone, String(policy.quiet_hours_end)));
   }
   if (!request.public_token_ciphertext) throw new Error("permanent_reminder_token_missing");
   const token = await decryptJson<{ token: string }>(request.public_token_ciphertext, encryptionKey);
@@ -1124,7 +1157,7 @@ Deno.serve(async (request) => {
         await checked(supabase.rpc("finish_outbox_job", {
           p_job_id: job.id, p_worker: worker, p_outcome: "failed",
           p_error: message,
-          p_delay_seconds: message === "reminder_quiet_hours_retry" ? 3600 : Math.min(3600, 2 ** Math.min(job.attempts, 10) * 15),
+          p_delay_seconds: error instanceof RetryLater ? error.delaySeconds : Math.min(3600, 2 ** Math.min(job.attempts, 10) * 15),
         }));
       }
       results.push({ id: job.id, status: permanent ? "dead_letter" : "failed", error: message });

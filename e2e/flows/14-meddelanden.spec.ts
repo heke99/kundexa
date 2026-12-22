@@ -129,7 +129,6 @@ test("ett mejl skickas från företaget, och spärrad e-post stoppas", async ({ 
 });
 
 test("kundens svar på ett mejl går till företaget", async ({ as }) => {
-  knownIssue("KF-14");
   const page = await as("a");
   const [customer] = await insertCustomers(world.a.id, 1);
   const subject = unique("Svara gärna");

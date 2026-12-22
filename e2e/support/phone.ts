@@ -137,11 +137,10 @@ export const callRow = (callId: string) =>
   must(db.from("calls").select("status,disposition,notes,duration_seconds,answered_at,ended_at,to_number,from_number,user_id,customer_id,tenant_id").eq("id", callId).single());
 
 /**
- * Så länge väntar ett test på efterarbetet i ringlistan. Borde vara någon
- * sekund, men det första samtalet hittas först av reservkontrollen var 30:e
- * sekund (KF-08).
+ * Så länge väntar ett test på efterarbetet i ringlistan. Beskedet ska komma över
+ * livekanalen; reservkontrollen var 30:e sekund får inte hinna rädda den.
  */
-export const AFTER_CALL_TIMEOUT = 40_000;
+export const AFTER_CALL_TIMEOUT = 15_000;
 
 /** Ringer via API:t med användarens egen inloggning, som en ändrad klient skulle göra. */
 export async function tryToCall(page: Page, customer: { id: string; phone: string }) {

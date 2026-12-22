@@ -3,7 +3,6 @@ import { addToList, createActiveList, insertCustomers, shareWithTeam, type Custo
 import { AFTER_CALL_TIMEOUT, callRow, Phone, providerEnded } from "../support/phone";
 import { signedInSeller } from "../support/sellers";
 import { db, must } from "../support/services";
-import { knownIssue } from "../support/known-issues";
 import { expect, test, type Page } from "../support/test";
 import { world } from "../support/world";
 
@@ -130,7 +129,6 @@ test("en återkomst i listan kommer tillbaka när det är dags", async ({ as, se
 });
 
 test("efterarbetet öppnas direkt när det första samtalet i listan är slut", async ({ as, seller: { page } }) => {
-  knownIssue("KF-08");
   const { list } = await sharedList(await as("a", "admin"), 1, "manual");
   const phone = await startSession(page, list.id);
   await page.locator(".dialer-call-controls .call-button").click();

@@ -91,10 +91,11 @@ function setMetadata(pdf: PDFDocument, receipt: NativeSigningReceipt, title: str
   pdf.setCreator("Kundexa"); pdf.setAuthor(receipt.signerName);
 }
 function wrap(value: string, font: PDFFont, width: number, size: number): string[] {
-  // encodeText rejects unsupported glyphs; never silently replace the signer's name.
-  font.encodeText(value);
   const lines: string[] = [];
   for (const paragraph of value.replace(/\r/g, "").split("\n")) {
+    // encodeText rejects unsupported glyphs; never silently replace the signer's name.
+    // A line break is no glyph, so each line is checked on its own.
+    font.encodeText(paragraph);
     let line = "";
     for (const char of paragraph) {
       if (line && font.widthOfTextAtSize(line + char, size) > width) { lines.push(line); line = ""; }

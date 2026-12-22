@@ -236,23 +236,20 @@ test("en stängd flik mitt i samtalet låser inte säljaren", async ({ seller: {
 test("en telefon som inte kan registrera sig säger det i stället för att ringa", async ({ seller: { page } }) => {
   await Phone.on(page, { failRegistration: true });
   await createCustomer(page);
-  // Ett tryck för tidigt ger "registrerar sig fortfarande" (KF-10), så tryck tills
-  // telefonen har gett upp.
-  await expect(async () => {
-    await page.getByRole("button", { name: "Ring via telefoni" }).click();
-    await expect(page.getByText(/Webbtelefonen kunde inte|leverantören/i).first()).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
+  await expect(page.getByText("Webbtelefonen kunde inte registrera sig. Ladda om sidan och försök igen.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Ring via telefoni" })).toBeDisabled();
   expect(await must(db.from("calls").select("id").eq("customer_id", page.url().match(/customers\/([0-9a-f-]{36})/)![1]))).toHaveLength(0);
 });
 
 test("ringknappen är spärrad tills telefonen är registrerad", async ({ seller: { page } }) => {
-  knownIssue("KF-10");
   const phone = await Phone.on(page, { registrationDelay: 6_000 });
   await createCustomer(page);
   await expect(page.getByText("Ringer Kund")).toBeVisible();
   await page.waitForTimeout(2_000);
   await expect(page.getByRole("button", { name: "Ring via telefoni" })).toBeDisabled({ timeout: 1_000 });
+  await expect(page.getByText("Webbtelefonen startar…")).toBeVisible();
   await phone.ready();
+  await expect(page.getByRole("button", { name: "Ring via telefoni" })).toBeEnabled();
 });
 
 test("ett annat företag ser inte samtalet och kan inte ringa kunden", async ({ as, seller: { page } }) => {

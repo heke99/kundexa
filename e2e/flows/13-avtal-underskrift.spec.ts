@@ -3,7 +3,6 @@ import { PDFDocument } from "pdf-lib";
 import { contractRow, createDraft, customerWithCall } from "../support/contracts";
 import { cron, cronUntil, db, localUrl, must, sentEmail, unique } from "../support/services";
 import { expect, test, type Page } from "../support/test";
-import { knownIssue } from "../support/known-issues";
 import { card, expectMessage } from "../support/ui";
 import { world, type Person } from "../support/world";
 
@@ -69,7 +68,6 @@ test("avtalsansvarig laddar upp en PDF och placerar kundens namn och underskrift
 });
 
 test("kunden läser avtalet, ritar sin underskrift och avtalet blir signerat", async ({ seller: { page, person }, anonymous }) => {
-  knownIssue("KF-12");
   const { id, customer, mail, link } = await sentForSigning(page, person);
   expect(mail.to).toEqual([customer.email]);
   expect(mail.attachments).toHaveLength(1);

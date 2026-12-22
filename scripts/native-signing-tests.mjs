@@ -63,6 +63,10 @@ for (const [pageIndex, page] of result.getPages().slice(0, 2).entries()) {
 assert.deepEqual(signatureImagePlacement(600, 800, 120, 60, placement), { x: 100, y: 560, width: 160, height: 80 });
 await engine.validateNativeSignerText("Åsa Östergård", receipt.consent);
 await assert.rejects(engine.validateNativeSignerText("Name 😀", receipt.consent), /unsupported_glyph/);
+// Så anropar appen: samtycket, mottagarens namn och e-post på var sin rad. Radbrytningen
+// räknades som ett tecken typsnittet saknar, och varje underskrift avvisades.
+await engine.validateNativeSignerText("Karin Kund", `${receipt.consent}\nKund AB\nkund@example.test`);
+await assert.rejects(engine.validateNativeSignerText("Karin Kund", `${receipt.consent}\nKund 😀 AB`), /unsupported_glyph/);
 const auditReceipt = { ...receipt, finalSha256: hash(signed) };
 const audit = await engine.renderNativeAuditPdf(auditReceipt);
 assert.deepEqual(audit, await engine.renderNativeAuditPdf(auditReceipt));

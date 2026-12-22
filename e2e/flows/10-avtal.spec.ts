@@ -1,10 +1,9 @@
 // Från samtalet till kundens svar.
 import { answer, contractRow, createDraft, customerWithCall, deliveredEmail, interestedCall, quietHours, send, sentContract } from "../support/contracts";
 import { insertCustomers, visible } from "../support/forms";
-import { knownIssue } from "../support/known-issues";
 import { Phone, providerEnded } from "../support/phone";
 import { signedInSeller } from "../support/sellers";
-import { asUser, cron, cronUntil, db, must } from "../support/services";
+import { asUser, cronUntil, db, must, providerRequests } from "../support/services";
 import { expect, test, type Page } from "../support/test";
 import { expectError, expectMessage } from "../support/ui";
 import { world, type Person } from "../support/world";
@@ -144,6 +143,10 @@ test("en påminnelse skickas en gång", async ({ seller: { page, person } }) => 
     const { data } = await db.from("contract_reminders").select("status").eq("contract_id", id).eq("kind", "manual");
     return data?.length === 1 && data[0].status === "sent";
   }, "Påminnelsen skickas");
+  const reminder = async () => (await must(db.from("email_messages").select("subject,status").eq("contract_id", id).eq("purpose", "contract_reminder"))).find((row) => row.status === "sent");
+  const { subject } = await cronUntil("process-outbox", reminder, "Mejlet med påminnelsen går i väg");
+  const [sent] = await providerRequests({ host: "api.resend.com", contains: subject });
+  expect((sent.body as { reply_to?: string }).reply_to, "kundens svar når företaget").toBe("svar.a@foretag.test");
 });
 
 test("en kund som inte svarat påminns automatiskt, men inte den som svarat", async ({ seller: { page, person }, anonymous }) => {
@@ -163,26 +166,25 @@ test("en kund som inte svarat påminns automatiskt, men inte den som svarat", as
 });
 
 test("en påminnelse som infaller på kvällen skickas nästa morgon", async ({ browser }) => {
-  knownIssue("KF-22");
   const { page, person } = await signedInSeller(browser, "b");
   const { id } = await sentContract(page, person, "email", "b");
   await deliveredEmail(id);
   await quietHours(world.b.id, true);
   const reminder = await must(db.from("contract_reminders").select("id").eq("contract_id", id).eq("kind", "automatic").order("scheduled_at").limit(1).single());
   await db.from("contract_reminders").update({ scheduled_at: new Date(Date.now() - 60_000).toISOString() }).eq("id", reminder.id).throwOnError();
-  // Natten 20–08: arbetaren försöker en gång i timmen.
-  const job = () => db.from("outbox_jobs").select("id,status,attempts").eq("aggregate_id", reminder.id).maybeSingle();
-  await cronUntil("process-outbox", async () => (await job()).data?.status === "failed", "Första försöket stoppas av tyst tid");
-  for (let hour = 1; hour < 12; hour += 1) {
-    const before = (await job()).data!;
-    if (before.status === "dead_letter") break;
-    await db.from("outbox_jobs").update({ available_at: new Date(Date.now() - 1_000).toISOString() }).eq("id", before.id).throwOnError();
-    await cronUntil("process-outbox", async () => (await job()).data!.attempts > before.attempts && (await job()).data!.status !== "processing", `Försök ${hour + 1}`);
-  }
+  const job = () => must(db.from("outbox_jobs").select("id,status,attempts,available_at").eq("aggregate_id", reminder.id).maybeSingle());
+  await cronUntil("process-outbox", async () => (await job())?.status === "failed", "Första försöket stoppas av tyst tid");
+  // Natten kostar ett enda försök: nästa sker när den tysta tiden är slut, inte var timme.
+  const waiting = (await job())!;
+  const { quiet_hours_end: end } = await must(db.from("contract_reminder_policies").select("quiet_hours_end").eq("tenant_id", world.b.id).single());
+  const planned = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(new Date(waiting.available_at));
+  expect(planned, "nästa försök").toBe(String(end).slice(0, 5));
+  expect(new Date(waiting.available_at).getTime() - Date.now()).toBeLessThan(61 * 60_000);
+  expect(waiting.attempts).toBe(1);
+  // Morgon.
   await quietHours(world.b.id, false);
-  await db.from("outbox_jobs").update({ available_at: new Date(Date.now() - 1_000).toISOString() }).eq("aggregate_id", reminder.id).throwOnError();
-  await cron("process-outbox");
-  expect((await job()).data!.status, "jobbet lever kvar till morgonen").not.toBe("dead_letter");
+  await db.from("outbox_jobs").update({ available_at: new Date(Date.now() - 1_000).toISOString() }).eq("id", waiting.id).throwOnError();
+  await cronUntil("process-outbox", async () => (await must(db.from("contract_reminders").select("status").eq("id", reminder.id).single())).status === "sent", "Påminnelsen skickas på morgonen");
 });
 
 test("säljaren kan inte ändra priset, inte ens genom att kringgå formuläret", async ({ seller: { page, person } }) => {
@@ -204,7 +206,6 @@ test("säljaren kan inte ändra priset, inte ens genom att kringgå formuläret"
 });
 
 test("ett samtal utanför Kundexa registreras för hand och räcker för att skicka avtalet", async ({ seller: { page, person } }) => {
-  knownIssue("KF-23");
   const [customer] = await insertCustomers(world.a.id, 1);
   await db.from("customers").update({ assigned_user_id: person.userId }).eq("id", customer.id).throwOnError();
   await page.goto(`/app/contracts/new?customer_id=${customer.id}`);
