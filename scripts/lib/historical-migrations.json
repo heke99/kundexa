@@ -392,5 +392,15 @@
         "sha256": "cf7750e5a7a1c73d5cfc31f0b5a9546b10400e0d39328a1d29142c7e6759c0e0"
       }
     ]
+  },
+  {
+    "deployed_version": "20261222180809",
+    "statements_sha256": "fd300eef323ba9f3353df89b28afb2b00d891a0cf15d1931375914c78391d2e9",
+    "files": [
+      {
+        "name": "20261222070000_password_only_login.sql",
+        "sha256": "fd300eef323ba9f3353df89b28afb2b00d891a0cf15d1931375914c78391d2e9"
+      }
+    ]
   }
 ]
