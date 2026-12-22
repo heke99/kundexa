@@ -13,3 +13,6 @@ supabase/.temp/
 
 public/pdf.worker.min.mjs
 work/
+
+# E2E-testernas lokala databas, bygge och resultat
+.tmp-e2e/
